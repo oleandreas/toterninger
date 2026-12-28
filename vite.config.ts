@@ -45,6 +45,7 @@ export default defineConfig(({ mode }) => {
         input: {
           main: fileURLToPath(new URL('./index.html', import.meta.url)),
           flip7: fileURLToPath(new URL('./flip7/index.html', import.meta.url)),
+          qwixx: fileURLToPath(new URL('./qwixx/index.html', import.meta.url)),
         },
       },
     },

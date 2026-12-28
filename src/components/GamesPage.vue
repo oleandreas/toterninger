@@ -11,6 +11,11 @@ const games: Game[] = [
     description: 'Poengark for kortspillet. Hold styr på poeng, runder og hvem som først når målet.',
     href: '/flip7/',
   },
+  {
+    name: 'Qwixx',
+    description: 'Poengark for terningspillet. Før bare for deg selv, eller koble sammen alle rundt bordet.',
+    href: '/qwixx/',
+  },
 ]
 </script>
 

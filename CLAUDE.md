@@ -73,7 +73,7 @@ When changing the stats interface, update both implementations and the `Statisti
 - Player identity is a UUID stored in localStorage by `usePlayerId.ts` — same browser = same player across sessions.
 - **Reconnect**: `src/lastSession.ts` persists `{ sessionId, name }` to localStorage on `createSession`/`joinSession`. `App.vue` checks it on mount of the home view: one-shot `getDoc` against the saved session — if it exists, status is `lobby`/`playing`, AND the local `playerId` is still in `players[]`, a banner offers to rejoin. Otherwise the saved session is silently cleared. The "Tilbake" button in `MultiplayerGame` does NOT clear the saved session — by design it's the user's path back to the same game via the reconnect banner.
 
-Security rules live in `firestore.rules` (deploy with `firebase deploy --only firestore:rules`; project id in `.firebaserc`). They allow open read on `sessions/{id}`, shape-validated create, loosely validated update, and no delete — everything outside `sessions` and `flip7` is denied. The create rule pins the exact allowed key set, so **adding a field to `SessionDocument` requires adding it to the `hasOnly([...])` list** or creation starts failing. The API key is committed (public web-app key, gated by these rules).
+Security rules live in `firestore.rules` (deploy with `firebase deploy --only firestore:rules`; project id in `.firebaserc`). They allow open read on `sessions/{id}`, shape-validated create, loosely validated update, and no delete — everything outside `sessions`, `flip7` and `qwixx` is denied. The create rule pins the exact allowed key set, so **adding a field to `SessionDocument` requires adding it to the `hasOnly([...])` list** or creation starts failing. The API key is committed (public web-app key, gated by these rules).
 
 ### Flip 7 on the players' own devices
 
@@ -83,6 +83,14 @@ The GM's `Flip7App` (state in localStorage) can share a game: `useFlip7Host` in 
 - When the last missing score arrives via "KLAR!", the round is saved automatically. Otherwise the GM presses "Lagre runde".
 - `allowCamera` is the GM's setting (setup and QR dialog). It hides the camera in the GM's own calculator too. Players choose between typing, camera and picking cards; the GM has the same three on each player row. All photo buttons are `PhotoButton.vue`.
 - Rules changes are not deployed by CI — run `firebase deploy --only firestore:rules`.
+
+### Qwixx
+
+`/qwixx/` (`src/qwixx`) is a score sheet: `#/alene` is one local sheet, `#/NNN-NNN-NNN` a linked game in `qwixx/{sessionId}`. Pure rules live in `qwixx.ts`.
+- In a linked game every device, the host's included, runs `QwixxShared.vue`; there is no local source of truth. Each device writes its own `sheets` key, and everything touching `locks` goes through a transaction.
+- A row holds crossed positions (0–10); position 10 implies the padlock, which counts as an extra cross.
+- Locking with the white dice snapshots `ask`: connected players with 5+ crosses, in table order after the locker. They answer one at a time, and the row is closed (derived, never stored) once all have answered. Locking with a coloured die asks nobody.
+- Turns are not tracked.
 
 ### Card scanning (Flip 7)
 
@@ -102,7 +110,7 @@ The GM's `Flip7App` (state in localStorage) can share a game: `useFlip7Host` in 
 - `useMultiplayerStatistics` — adapts a Firestore session into a `StatisticsAPI`.
 - `useShake` — DeviceMotion shake detection with iOS 13+ permission flow; must be cycled on page load (see commit `36624b4`) for browser to register the listener reliably.
 - `useSound` — Web Audio API procedural dice sounds; no audio files.
-- `useWakeLock` — Screen Wake Lock API. Wanted when `settings.keepAwake` (always) or `settings.keepAwakeInGame` (default on) while a game view is mounted — `DiceRoller`, `MultiplayerGame`, `LocalGame` and `Flip7App` call `useGameWakeLock()`. `WakeLockToggle.vue` is the labelled in-game switch (shown by `DiceRoller` and `Flip7App`); every game must call the former and show the latter. Side effects run at **module scope** (not in a component) so the lock survives tab switches; activated by a bare `import` in `main.ts`. The browser drops the lock whenever the tab is hidden, so it re-acquires on `visibilitychange`.
+- `useWakeLock` — Screen Wake Lock API. Wanted when `settings.keepAwake` (always) or `settings.keepAwakeInGame` (default on) while a game view is mounted — `DiceRoller`, `MultiplayerGame`, `LocalGame`, `Flip7App` and the Qwixx sheets call `useGameWakeLock()`. `WakeLockToggle.vue` is the labelled in-game switch (shown by `DiceRoller` and `Flip7App`); every game must call the former and show the latter. Side effects run at **module scope** (not in a component) so the lock survives tab switches; activated by a bare `import` in `main.ts`. The browser drops the lock whenever the tab is hidden, so it re-acquires on `visibilitychange`.
 - `useSession` / `usePlayerId` — multiplayer (see above).
 
 ### Game modes
