@@ -13,10 +13,13 @@ useGameWakeLock()
 const { session, loading, error, me, ready, claim, release, submit, withdraw } = useFlip7Player(props.sessionId)
 
 const score = ref<number | ''>('')
-const showCalc = ref(false)
+const scoreInput = ref<HTMLInputElement | null>(null)
+const calcMode = ref<'camera' | 'cards' | null>(null)
+const photo = ref<File | null>(null)
 const busy = ref(false)
 const actionError = ref<string | null>(null)
 
+const allowCamera = computed(() => session.value?.allowCamera !== false)
 const isReady = computed(() => !!me.value && ready.value[me.value.id] !== undefined)
 const validScore = computed(() => typeof score.value === 'number' && Number.isInteger(score.value) && score.value >= 0)
 const waitingFor = computed(() =>
@@ -25,7 +28,7 @@ const waitingFor = computed(() =>
 
 watch(() => [session.value?.roundKey, me.value?.id], () => {
   score.value = ''
-  showCalc.value = false
+  closeCalc()
 })
 
 async function run(action: () => Promise<void>) {
@@ -52,9 +55,28 @@ function onEdit() {
   score.value = previous ?? ''
 }
 
+function closeCalc() {
+  calcMode.value = null
+  photo.value = null
+}
+
 function onCalcConfirm(value: number) {
   score.value = value
-  showCalc.value = false
+  closeCalc()
+}
+
+// Start the download while the player is taking the photo
+function preloadScanner() {
+  import('./cardScanner').then(m => m.preloadScanner()).catch(() => {})
+}
+
+function onPhoto(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  photo.value = file
+  calcMode.value = 'camera'
 }
 </script>
 
@@ -101,8 +123,18 @@ function onCalcConfirm(value: number) {
               <button class="secondary" :disabled="busy" @click="onEdit">Endre poeng</button>
             </template>
             <form v-else @submit.prevent="onReady">
+              <p class="how">Hvordan vil du føre poengene?</p>
+              <div class="methods">
+                <button type="button" class="method" @click="scoreInput?.focus()"><span aria-hidden="true">✏️</span>Skriv inn</button>
+                <label v-if="allowCamera" class="method" @click="preloadScanner">
+                  <span aria-hidden="true">📷</span>Bruk kamera
+                  <input type="file" accept="image/*" capture="environment" @change="onPhoto" />
+                </label>
+                <button type="button" class="method" @click="calcMode = 'cards'"><span aria-hidden="true">🃏</span>Velg kort</button>
+              </div>
               <div class="score-row">
                 <input
+                  ref="scoreInput"
                   v-model.number="score"
                   type="number"
                   inputmode="numeric"
@@ -110,7 +142,6 @@ function onCalcConfirm(value: number) {
                   placeholder="Poeng"
                   aria-label="Dine poeng denne runden"
                 />
-                <button type="button" class="secondary" @click="showCalc = true">🃏 Kort</button>
               </div>
               <button class="ready-btn" type="submit" :disabled="busy || !validScore">KLAR!</button>
             </form>
@@ -128,7 +159,14 @@ function onCalcConfirm(value: number) {
       </template>
     </main>
 
-    <RoundCalculator v-if="showCalc && me" :player-name="me.name" @confirm="onCalcConfirm" @cancel="showCalc = false" />
+    <RoundCalculator
+      v-if="calcMode && me"
+      :player-name="me.name"
+      :camera="allowCamera && calcMode === 'camera'"
+      :photo="photo"
+      @confirm="onCalcConfirm"
+      @cancel="closeCalc"
+    />
   </div>
 </template>
 
@@ -185,6 +223,32 @@ h2 { font-size: 17px; }
   border-radius: 12px;
   background: var(--bg-card);
 }
+
+.how { margin: 0; font-size: 14px; color: var(--text-secondary); }
+.methods { display: flex; gap: 8px; }
+
+.method {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 4px;
+  border: 1.5px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.method span { font-size: 24px; }
+.method input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.method:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .score-row { display: flex; gap: 8px; }
 

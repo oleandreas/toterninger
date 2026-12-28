@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import ToggleSwitch from '../components/ToggleSwitch.vue'
 import QRCode from '../components/multiplayer/QRCode.vue'
 import { shareOrigin } from '../shareOrigin'
 import type { Player } from './useFlip7'
@@ -9,9 +10,10 @@ const props = defineProps<{
   players: Player[]
   claims: Record<string, string>
   error: string | null
+  allowCamera: boolean
 }>()
 
-const emit = defineEmits<{ close: []; retry: []; disconnect: [playerId: string] }>()
+const emit = defineEmits<{ close: []; retry: []; disconnect: [playerId: string]; toggleCamera: [] }>()
 
 const url = computed(() => `${shareOrigin()}/flip7/#/${props.sessionId}`)
 const copied = ref(false)
@@ -37,6 +39,8 @@ async function copy() {
         <button class="url" @click="copy">
           <span>{{ url }}</span><strong>{{ copied ? 'Kopiert' : 'Kopier' }}</strong>
         </button>
+
+        <ToggleSwitch class="camera" label="Tillat kamera til å lese kort" :on="allowCamera" @toggle="emit('toggleCamera')" />
 
         <ul>
           <li v-for="p in players" :key="p.id">
@@ -91,6 +95,8 @@ h2 { margin: 0; font-size: 20px; color: var(--text); }
 p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
 .error { color: var(--danger); }
 .qr { align-self: center; flex-shrink: 0; }
+
+.camera { justify-content: space-between; flex-shrink: 0; font-size: 15px; color: var(--text); }
 
 .url {
   display: flex;

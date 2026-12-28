@@ -22,6 +22,7 @@ export interface Flip7Session {
   rounds: Round[]
   target: number
   roundKey: string
+  allowCamera?: boolean // missing in games shared before the setting existed
   claims: Record<string, string>
   entries: Record<string, Flip7Entry>
 }
@@ -48,11 +49,12 @@ export function useFlip7Host() {
   let unsubscribe: (() => void) | null = null
 
   function ownedFields() {
-    const { players, rounds, roundKey } = JSON.parse(JSON.stringify(state)) as typeof state
+    const { players, rounds, roundKey, allowCamera } = JSON.parse(JSON.stringify(state)) as typeof state
     return {
       players,
       rounds,
       roundKey,
+      allowCamera,
       target: Number(state.target) || DEFAULT_TARGET,
       status: state.started ? 'playing' as const : 'waiting' as const,
     }
@@ -117,7 +119,7 @@ export function useFlip7Host() {
     push()
   }, { immediate: true })
 
-  watch(() => [state.players, state.rounds, state.target, state.started, state.roundKey], push, { deep: true })
+  watch(() => [state.players, state.rounds, state.target, state.started, state.roundKey, state.allowCamera], push, { deep: true })
 
   onUnmounted(stop)
 

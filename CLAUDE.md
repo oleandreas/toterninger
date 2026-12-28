@@ -81,7 +81,15 @@ The GM's `Flip7App` (state in localStorage) can share a game: `useFlip7Host` in 
 - The GM's local state is the source of truth and the GM's client commits rounds. Phones only write their own key in `claims` / `entries`.
 - An entry only counts if its `roundKey` matches the round being entered; the key changes on every commit.
 - When the last missing score arrives via "KLAR!", the round is saved automatically. Otherwise the GM presses "Lagre runde".
+- `allowCamera` is the GM's setting (setup and QR dialog). It hides the camera in the GM's own calculator too. Players choose between typing, camera and picking cards.
 - Rules changes are not deployed by CI — run `firebase deploy --only firestore:rules`.
+
+### Card scanning (Flip 7)
+
+`RoundCalculator.vue` can fill in the cards from a photo. `cardScanner.ts` runs two models in the browser with onnxruntime-web (lazy-loaded; the photo never leaves the device): `cards.onnx` finds the cards in a downscaled photo, then `reader.onnx` identifies each card from a full-resolution crop. `cardDetection.ts` holds the pure decoding.
+- Cards must lie side by side without overlap. The player always checks the result before saving.
+- Both are small MobileNetV3 models trained on synthetic images. The training project lives outside this repo (`C:\SourceCode\flip7-modell`: `tren.py` + `eksport.py` for the detector, `les_tren.py` + `les_eksport.py` for the reader; real test photos with answers in `test/`). `CARD_CLASSES` must match its `CLASSES`, in the same order.
+- Weakest point: telling +6 and +8 apart, which is why the reader exists. Never train on the photos in `test/`.
 
 ### Player lists
 

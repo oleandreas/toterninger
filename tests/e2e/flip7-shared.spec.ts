@@ -7,6 +7,41 @@ const submit = async (page: Page, score: string) => {
   await page.getByRole('button', { name: 'KLAR!' }).click()
 }
 
+test('players choose how to enter points, and the GM decides whether the camera is allowed', async ({ browser }) => {
+  const newPage = async () => (await browser.newContext()).newPage()
+  const [gm, anne] = [await newPage(), await newPage()]
+  await gm.goto('/flip7/')
+  await gm.getByPlaceholder('Spillernavn').fill('Anne')
+  await gm.getByRole('button', { name: 'Legg til' }).click()
+  await gm.getByRole('switch', { name: 'Tillat kamera' }).click()
+  await gm.getByRole('button', { name: 'Start spill' }).click()
+  await gm.getByRole('button', { name: '🃏 Kort' }).click()
+  await expect(gm.getByText('Ta bilde av kortene')).toHaveCount(0)
+  await gm.getByRole('button', { name: 'Avbryt' }).click()
+  await gm.getByRole('button', { name: /La spillerne føre egne poeng/ }).click()
+
+  await anne.goto((await gm.locator('.url span').textContent())!)
+  await anne.getByRole('button', { name: 'Anne' }).click()
+  await expect(anne.getByRole('button', { name: 'Velg kort' })).toBeVisible()
+  await expect(anne.getByText('Bruk kamera')).toHaveCount(0)
+  await gm.getByRole('switch', { name: 'Tillat kamera' }).click()
+  await expect(anne.getByText('Bruk kamera')).toBeVisible()
+  if (shots) {
+    await anne.screenshot({ path: `${shots}/k1.png` })
+    await gm.screenshot({ path: `${shots}/k2.png` })
+  }
+
+  await anne.getByRole('button', { name: 'Skriv inn' }).click()
+  await expect(anne.getByLabel('Dine poeng denne runden')).toBeFocused()
+
+  await anne.getByRole('button', { name: 'Velg kort' }).click()
+  await expect(anne.getByText('Ta bilde av kortene')).toHaveCount(0)
+  for (const card of ['12', '5', '+4', '×2']) await anne.getByRole('button', { name: card, exact: true }).click()
+  await anne.getByRole('button', { name: 'Lagre 38 poeng' }).click()
+  await anne.getByRole('button', { name: 'KLAR!' }).click()
+  await expect(gm.locator('tfoot strong')).toHaveText(['38'])
+})
+
 test('players enter their own scores and the GM leaderboard updates', async ({ browser }) => {
   const newPage = async () => (await browser.newContext()).newPage()
   const [gm, anne, bjorn] = [await newPage(), await newPage(), await newPage()]

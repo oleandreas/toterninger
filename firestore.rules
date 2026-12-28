@@ -44,7 +44,7 @@ service cloud.firestore {
       function validFlip7(data) {
         return data.keys().hasOnly([
             'hostId', 'createdAt', 'status', 'players', 'rounds',
-            'target', 'roundKey', 'claims', 'entries'
+            'target', 'roundKey', 'allowCamera', 'claims', 'entries'
           ]) &&
           data.status in ['waiting', 'playing', 'ended'] &&
           data.players is list &&
@@ -54,6 +54,7 @@ service cloud.firestore {
           data.target is number &&
           data.roundKey is string &&
           data.roundKey.size() <= 20 &&
+          data.get('allowCamera', true) is bool &&
           data.claims is map &&
           data.claims.size() <= 100 &&
           data.entries is map &&

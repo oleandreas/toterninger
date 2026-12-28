@@ -6,6 +6,7 @@ import PlayerEditor from './PlayerEditor.vue'
 import Scoreboard from './Scoreboard.vue'
 import ShareDialog from './ShareDialog.vue'
 import { useFlip7Host } from './flip7Session'
+import ToggleSwitch from '../components/ToggleSwitch.vue'
 import WakeLockToggle from '../components/WakeLockToggle.vue'
 import { useGameWakeLock } from '../composables/useWakeLock'
 
@@ -160,6 +161,13 @@ function confirmResetAll() {
         <input type="number" min="1" v-model.number="state.target" />
       </label>
 
+      <ToggleSwitch
+        class="camera-row"
+        label="Tillat kamera til å lese kort"
+        :on="state.allowCamera"
+        @toggle="state.allowCamera = !state.allowCamera"
+      />
+
       <PlayerEditor />
 
       <button class="start-btn" :disabled="!state.players.length" @click="startGame">
@@ -245,6 +253,7 @@ function confirmResetAll() {
     <RoundCalculator
       v-if="calcFor"
       :player-name="calcFor.name"
+      :camera="state.allowCamera"
       @confirm="onCalcConfirm"
       @cancel="calcFor = null"
     />
@@ -255,6 +264,8 @@ function confirmResetAll() {
       :players="state.players"
       :claims="claims"
       :error="shareError"
+      :allow-camera="state.allowCamera"
+      @toggle-camera="state.allowCamera = !state.allowCamera"
       @close="showShare = false"
       @retry="share"
       @disconnect="disconnect"
@@ -447,6 +458,8 @@ function confirmResetAll() {
   font-size: 15px;
   text-align: right;
 }
+
+.camera-row { justify-content: space-between; font-size: 15px; font-weight: 600; color: var(--text-secondary); }
 
 .start-btn {
   margin-top: 4px;

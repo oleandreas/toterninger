@@ -35,6 +35,8 @@ export default defineConfig(({ mode }) => {
       // Lets the lobby show a QR code phones can reach even if the host opened localhost
       'import.meta.env.VITE_LAN_HOST': JSON.stringify(isDemo ? lanAddress() ?? '' : ''),
     },
+    // Only imported once a player scans; discovering it then makes the dev server reload the page mid-scan
+    optimizeDeps: { include: ['onnxruntime-web/wasm'] },
     server: useEmulator
       ? { host: isDemo ? true : undefined, proxy: emulatorProxy }
       : undefined,

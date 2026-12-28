@@ -48,6 +48,8 @@ describe('flip7 rules', () => {
     const ref = doc(db, 'flip7', await create())
     await expect(setDoc(doc(db, 'flip7', crypto.randomUUID()), { ...base(), sneaky: 1 })).rejects.toThrow(/permission/i)
     await expect(updateDoc(ref, { sneaky: 1 })).rejects.toThrow(/permission/i)
+    await expect(updateDoc(ref, { allowCamera: 'ja' })).rejects.toThrow(/permission/i)
+    await updateDoc(ref, { allowCamera: false })
     await expect(updateDoc(ref, { hostId: 'thief' })).rejects.toThrow(/permission/i)
     await expect(deleteDoc(ref)).rejects.toThrow(/permission/i)
   })

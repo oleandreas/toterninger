@@ -15,6 +15,7 @@ export interface Flip7State {
   target: number
   started: boolean
   roundKey: string // identifies the round being entered; scores sent for any other round are ignored
+  allowCamera: boolean
   sessionId: string | null // set once the game is shared with the players' own devices
 }
 
@@ -32,7 +33,7 @@ function newId(): string {
 }
 
 function defaultState(): Flip7State {
-  return { players: [], rounds: [], target: DEFAULT_TARGET, started: false, roundKey: newId(), sessionId: null }
+  return { players: [], rounds: [], target: DEFAULT_TARGET, started: false, roundKey: newId(), allowCamera: true, sessionId: null }
 }
 
 function loadState(): Flip7State {
