@@ -201,6 +201,8 @@ const awayCount = computed(() => {
             :my-player-id="myPlayerId"
             :away-player-ids="awayPlayerIds"
             :can-remove="isHost"
+            :reorderable="isHost"
+            @reorder="handleReorder"
             @remove="handleRemovePlayer"
           />
         </div>

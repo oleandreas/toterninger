@@ -2,6 +2,7 @@
 import { ref, reactive, computed, nextTick } from 'vue'
 import { useFlip7 } from './useFlip7'
 import RoundCalculator from './RoundCalculator.vue'
+import PlayerEditor from './PlayerEditor.vue'
 import WakeLockToggle from '../components/WakeLockToggle.vue'
 import { useGameWakeLock } from '../composables/useWakeLock'
 
@@ -12,21 +13,12 @@ const {
   totals,
   leaderId,
   winners,
-  addPlayer,
-  removePlayer,
   startGame,
   commitRound,
   removeRound,
   newGame,
   resetAll,
 } = useFlip7()
-
-// --- Setup ---
-const newName = ref('')
-function onAddPlayer() {
-  addPlayer(newName.value)
-  newName.value = ''
-}
 
 // --- Current round draft ---
 const draft = reactive<Record<string, number | null>>({})
@@ -70,6 +62,9 @@ function onManualInput(id: string, e: Event) {
 
 // --- Menu ---
 const menuOpen = ref(false)
+
+// --- Players ---
+const showPlayers = ref(false)
 
 // --- Rules ---
 const showRules = ref(false)
@@ -132,24 +127,7 @@ const rankedPlayers = computed(() =>
         <input type="number" min="1" v-model.number="state.target" />
       </label>
 
-      <div class="add-row">
-        <input
-          type="text"
-          v-model="newName"
-          placeholder="Spillernavn"
-          maxlength="20"
-          @keyup.enter="onAddPlayer"
-        />
-        <button class="add-btn" @click="onAddPlayer">Legg til</button>
-      </div>
-
-      <ul v-if="state.players.length" class="setup-players">
-        <li v-for="p in state.players" :key="p.id">
-          <span>{{ p.name }}</span>
-          <button class="remove" @click="removePlayer(p.id)" aria-label="Fjern">&times;</button>
-        </li>
-      </ul>
-      <p v-else class="empty">Ingen spillere ennå.</p>
+      <PlayerEditor />
 
       <button class="start-btn" :disabled="!state.players.length" @click="startGame">
         Start kampen
@@ -192,7 +170,10 @@ const rankedPlayers = computed(() =>
 
       <!-- Current round entry -->
       <section class="round-entry">
-        <h2>Runde {{ roundNumber }}</h2>
+        <div class="round-head">
+          <h2>Runde {{ roundNumber }}</h2>
+          <button class="edit-players" @click="showPlayers = true">Endre spillere</button>
+        </div>
         <div class="entry-list">
           <div v-for="p in state.players" :key="p.id" class="entry-row">
             <span class="entry-name">{{ p.name }}</span>
@@ -228,7 +209,7 @@ const rankedPlayers = computed(() =>
               <tr v-for="(round, ri) in state.rounds" :key="ri">
                 <td class="rnd-col">{{ ri + 1 }}</td>
                 <td v-for="p in state.players" :key="p.id" :class="{ zero: (round[p.id] ?? 0) === 0 }">
-                  {{ round[p.id] ?? 0 }}
+                  {{ round[p.id] ?? '–' }}
                 </td>
                 <td class="del-col">
                   <button class="row-del" @click="removeRound(ri)" aria-label="Slett runde">&times;</button>
@@ -253,6 +234,19 @@ const rankedPlayers = computed(() =>
       @confirm="onCalcConfirm"
       @cancel="calcFor = null"
     />
+
+    <!-- ============ PLAYERS ============ -->
+    <div v-if="showPlayers" class="rules-overlay" @click.self="showPlayers = false">
+      <div class="rules-card">
+        <header class="rules-head">
+          <h2>Spillere</h2>
+          <button class="rules-close" @click="showPlayers = false" aria-label="Lukk">&times;</button>
+        </header>
+        <p class="rules-intro">Nye spillere starter på 0 poeng. De andre beholder poengene sine.</p>
+        <PlayerEditor />
+        <button class="rules-done" @click="showPlayers = false">Ferdig</button>
+      </div>
+    </div>
 
     <!-- ============ RULES ============ -->
     <div v-if="showRules" class="rules-overlay" @click.self="showRules = false">
@@ -427,61 +421,6 @@ const rankedPlayers = computed(() =>
   text-align: right;
 }
 
-.add-row { display: flex; gap: 8px; }
-
-.add-row input {
-  flex: 1;
-  padding: 11px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-card);
-  color: var(--text);
-  font-size: 15px;
-}
-
-.add-btn {
-  padding: 0 18px;
-  border: none;
-  border-radius: 8px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.setup-players {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.setup-players li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 15px;
-  color: var(--text);
-}
-
-.remove {
-  border: none;
-  background: none;
-  color: var(--text-muted);
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.empty { color: var(--text-muted); font-size: 14px; margin: 0; }
-
 .start-btn {
   margin-top: 4px;
   padding: 14px;
@@ -590,6 +529,25 @@ const rankedPlayers = computed(() =>
   color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.03em;
+}
+
+.round-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.round-head h2 { margin: 0; }
+
+.edit-players {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .entry-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }

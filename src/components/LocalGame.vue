@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from '../router'
 import DiceRoller from './DiceRoller.vue'
 import WakeLockToggle from './WakeLockToggle.vue'
 import { useGameWakeLock } from '../composables/useWakeLock'
+import { moveItem, turnIndexAfterEdit } from '../playerOrder'
 
 const { navigate } = useRouter()
 
@@ -12,33 +13,67 @@ useGameWakeLock()
 type Phase = 'setup' | 'playing'
 const phase = ref<Phase>('setup')
 
-const names = ref<string[]>(['', ''])
-const players = ref<string[]>([])
+interface LocalPlayer {
+  id: string
+  name: string
+}
+
+const STORAGE_KEY = 'toterninger-local-players'
+
+let nextId = 0
+function newPlayer(name = ''): LocalPlayer {
+  return { id: String(nextId++), name }
+}
+
+function loadDraft(): LocalPlayer[] {
+  let names: string[] = []
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
+    if (Array.isArray(stored)) names = stored.filter(n => typeof n === 'string')
+  } catch {}
+  while (names.length < 2) names.push('')
+  return names.map(newPlayer)
+}
+
+const draft = ref<LocalPlayer[]>(loadDraft())
+const players = ref<LocalPlayer[]>([])
 const currentIndex = ref(0)
 const hasRolledThisTurn = ref(false)
 
-const validNames = computed(() => names.value.map(n => n.trim()).filter(Boolean))
-const canStart = computed(() => validNames.value.length >= 2)
+const validPlayers = computed(() =>
+  draft.value.map(p => ({ id: p.id, name: p.name.trim() })).filter(p => p.name),
+)
+const canStart = computed(() => validPlayers.value.length >= 2)
+const inGame = computed(() => players.value.length > 0)
 
-const currentName = computed(() => players.value[currentIndex.value] ?? '')
+watch(validPlayers, list => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list.map(p => p.name)))
+})
+
+const currentName = computed(() => players.value[currentIndex.value]?.name ?? '')
 const nextName = computed(
-  () => players.value[(currentIndex.value + 1) % players.value.length] ?? '',
+  () => players.value[(currentIndex.value + 1) % players.value.length]?.name ?? '',
 )
 
 function addName() {
-  names.value.push('')
+  draft.value.push(newPlayer())
 }
 
 function removeName(index: number) {
-  names.value.splice(index, 1)
-  if (names.value.length < 2) names.value.push('')
+  draft.value.splice(index, 1)
+  if (draft.value.length < 2) addName()
+}
+
+function moveName(index: number, delta: number) {
+  draft.value = moveItem(draft.value, index, delta)
 }
 
 function start() {
   if (!canStart.value) return
-  players.value = validNames.value
-  currentIndex.value = 0
-  hasRolledThisTurn.value = false
+  const previousId = players.value[currentIndex.value]?.id
+  currentIndex.value = turnIndexAfterEdit(players.value, currentIndex.value, validPlayers.value)
+  players.value = validPlayers.value
+  if (players.value[currentIndex.value].id !== previousId) hasRolledThisTurn.value = false
   phase.value = 'playing'
 }
 
@@ -52,7 +87,13 @@ function nextPlayer() {
 }
 
 function backToSetup() {
+  draft.value = players.value.map(p => ({ ...p }))
   phase.value = 'setup'
+}
+
+function backFromSetup() {
+  if (inGame.value && canStart.value) start()
+  else leave()
 }
 
 function leave() {
@@ -65,7 +106,7 @@ function leave() {
     <!-- SETUP -->
     <template v-if="phase === 'setup'">
       <header class="lg-header">
-        <button class="back-link" @click="leave">&#8592; Tilbake</button>
+        <button class="back-link" @click="backFromSetup">&#8592; Tilbake</button>
         <h1>Hvem spiller?</h1>
       </header>
 
@@ -73,17 +114,31 @@ function leave() {
         <p class="hint">Skriv inn deltakerne. Appen holder styr på hvem sin tur det er.</p>
 
         <div class="name-list">
-          <div v-for="(_, i) in names" :key="i" class="name-row">
+          <div v-for="(p, i) in draft" :key="p.id" class="name-row">
             <span class="name-index">{{ i + 1 }}.</span>
             <input
-              v-model="names[i]"
+              v-model="p.name"
               type="text"
               :placeholder="`Deltaker ${i + 1}`"
               maxlength="20"
-              @keyup.enter="i === names.length - 1 ? addName() : undefined"
+              @keyup.enter="i === draft.length - 1 ? addName() : undefined"
             />
             <button
-              class="remove-btn"
+              class="row-btn"
+              type="button"
+              :aria-label="`Flytt deltaker ${i + 1} opp`"
+              :disabled="i === 0"
+              @click="moveName(i, -1)"
+            >&#9650;</button>
+            <button
+              class="row-btn"
+              type="button"
+              :aria-label="`Flytt deltaker ${i + 1} ned`"
+              :disabled="i === draft.length - 1"
+              @click="moveName(i, 1)"
+            >&#9660;</button>
+            <button
+              class="row-btn delete"
               type="button"
               aria-label="Fjern deltaker"
               @click="removeName(i)"
@@ -94,7 +149,7 @@ function leave() {
         <button class="add-btn" type="button" @click="addName">+ Legg til deltaker</button>
 
         <button class="start-btn" type="button" :disabled="!canStart" @click="start">
-          Start spillet
+          {{ inGame ? 'Fortsett spillet' : 'Start spillet' }}
         </button>
         <p v-if="!canStart" class="min-note">Legg inn minst to deltakere.</p>
       </main>
@@ -127,10 +182,10 @@ function leave() {
       <div class="order-strip">
         <span
           v-for="(p, i) in players"
-          :key="i"
+          :key="p.id"
           class="order-chip"
           :class="{ current: i === currentIndex }"
-        >{{ p }}</span>
+        >{{ p.name }}</span>
       </div>
     </template>
   </div>
@@ -138,6 +193,7 @@ function leave() {
 
 <style scoped>
 .local-game {
+  width: 100%;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -249,6 +305,7 @@ function leave() {
 
 .name-row input {
   flex: 1;
+  min-width: 0;
   padding: 10px 12px;
   font-size: 16px;
   border: 1px solid var(--border);
@@ -262,7 +319,7 @@ function leave() {
   border-color: var(--accent);
 }
 
-.remove-btn {
+.row-btn {
   width: 34px;
   height: 34px;
   border: 1px solid var(--border);
@@ -274,7 +331,12 @@ function leave() {
   flex-shrink: 0;
 }
 
-.remove-btn:hover {
+.row-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.row-btn.delete:hover {
   border-color: var(--danger);
   color: var(--danger);
   background: var(--danger-bg);

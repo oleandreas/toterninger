@@ -1,4 +1,5 @@
 import { reactive, computed, watch } from 'vue'
+import { moveItem } from '../playerOrder'
 
 export interface Player {
   id: string
@@ -115,6 +116,10 @@ export function useFlip7() {
     if (p) p.name = name.trim() || p.name
   }
 
+  function movePlayer(id: string, delta: number) {
+    state.players = moveItem(state.players, state.players.findIndex(p => p.id === id), delta)
+  }
+
   function startGame() {
     if (state.players.length) state.started = true
   }
@@ -156,6 +161,7 @@ export function useFlip7() {
     addPlayer,
     removePlayer,
     renamePlayer,
+    movePlayer,
     startGame,
     commitRound,
     updateRound,

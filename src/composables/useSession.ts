@@ -5,6 +5,7 @@ import { getPlayerId } from './usePlayerId'
 import { generateSessionId } from '../router'
 import { useSettings, type TurnTimeout } from './useSettings'
 import { saveLastSession } from '../lastSession'
+import { turnIndexAfterEdit } from '../playerOrder'
 
 export interface Player {
   id: string
@@ -300,7 +301,14 @@ export function useSession(options: { playerId?: string } = {}) {
 
   async function reorderPlayers(sessionId: string, newOrder: Player[]) {
     const docRef = doc(db, 'sessions', sessionId)
-    await updateDoc(docRef, { players: newOrder })
+    const s = session.value
+    if (!s) return
+    await updateDoc(docRef, {
+      players: newOrder,
+      ...(s.status === 'playing' && {
+        currentPlayerIndex: turnIndexAfterEdit(s.players, s.currentPlayerIndex, newOrder),
+      }),
+    })
   }
 
   async function removePlayer(sessionId: string, removePlayerId: string) {

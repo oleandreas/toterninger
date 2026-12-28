@@ -75,6 +75,10 @@ When changing the stats interface, update both implementations and the `Statisti
 
 Security rules live in `firestore.rules` (deploy with `firebase deploy --only firestore:rules`; project id in `.firebaserc`). They allow open read on `sessions/{id}`, shape-validated create, loosely validated update, and no delete — everything outside `sessions` is denied. The create rule pins the exact allowed key set, so **adding a field to `SessionDocument` requires adding it to the `hasOnly([...])` list** or creation starts failing. The API key is committed (public web-app key, gated by these rules).
 
+### Player lists
+
+`src/playerOrder.ts` has the shared reorder helpers. `turnIndexAfterEdit` keeps the turn with the same player when a list is edited mid-game (used by `LocalGame` and `useSession.reorderPlayers`). Flip 7 edits players through `src/flip7/PlayerEditor.vue`, both at setup and mid-game. `LocalGame` remembers its names in localStorage.
+
 ### Composables
 
 - `useSettings` — reactive singleton, localStorage-persisted, applies `<html data-theme>` for theming. Includes a migration shim from the old `catanMode: boolean` to `gameMode: 'standard' | 'catan' | 'catan-ck'`.

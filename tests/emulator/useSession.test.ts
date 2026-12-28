@@ -175,6 +175,22 @@ describe('host controls', () => {
     expect(joiners[0].hasJoined.value).toBe(false)
   })
 
+  it('reordering mid-game keeps the turn with the same player', async () => {
+    const game = await setupGame('manual')
+    await startAndSync(game)
+    const { sessionId, host, all } = game
+
+    await host.passTurn()
+    await until(() => expect(host.currentPlayer.value?.name).toBe('Bjørn'))
+
+    const [anne, bjorn, cato] = host.session.value!.players
+    await host.reorderPlayers(sessionId, [bjorn, cato, anne])
+    await until(() => all.forEach(c => {
+      expect(c.session.value?.players.map(p => p.name)).toEqual(['Bjørn', 'Cato', 'Anne'])
+      expect(c.currentPlayer.value?.name).toBe('Bjørn')
+    }))
+  })
+
   it('reset clears rolls and restart returns everyone to the lobby', async () => {
     const game = await setupGame(30, ['A', 'B'])
     await startAndSync(game)
