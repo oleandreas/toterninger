@@ -26,6 +26,11 @@ describe('router', () => {
     expect(useRouter().route.value).toEqual({ name: 'local' })
   })
 
+  it('parses the games route', async () => {
+    const { useRouter } = await loadRouter('#/spill')
+    expect(useRouter().route.value).toEqual({ name: 'games' })
+  })
+
   it('falls back to home for malformed session ids', async () => {
     const { useRouter } = await loadRouter('#/session/12-345')
     expect(useRouter().route.value).toEqual({ name: 'home' })
@@ -38,6 +43,8 @@ describe('router', () => {
     expect(window.location.hash).toBe('#/session/111-222-333')
     navigate({ name: 'local' })
     expect(window.location.hash).toBe('#/lokal')
+    navigate({ name: 'games' })
+    expect(window.location.hash).toBe('#/spill')
   })
 
   it('generateSessionId() yields NNN-NNN-NNN', async () => {

@@ -3,7 +3,8 @@ import { ref, readonly } from 'vue'
 export interface RouteHome { name: 'home' }
 export interface RouteSession { name: 'session'; sessionId: string }
 export interface RouteLocal { name: 'local' }
-export type Route = RouteHome | RouteSession | RouteLocal
+export interface RouteGames { name: 'games' }
+export type Route = RouteHome | RouteSession | RouteLocal | RouteGames
 
 const route = ref<Route>(parseHash())
 
@@ -15,6 +16,9 @@ function parseHash(): Route {
   }
   if (hash === '#/lokal') {
     return { name: 'local' }
+  }
+  if (hash === '#/spill') {
+    return { name: 'games' }
   }
   return { name: 'home' }
 }
@@ -29,6 +33,8 @@ export function useRouter() {
       window.location.hash = ''
     } else if (r.name === 'local') {
       window.location.hash = '/lokal'
+    } else if (r.name === 'games') {
+      window.location.hash = '/spill'
     } else {
       window.location.hash = `/session/${r.sessionId}`
     }

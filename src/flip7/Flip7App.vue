@@ -102,7 +102,7 @@ const rankedPlayers = computed(() =>
 <template>
   <div class="page flip7-page">
     <header class="head">
-      <a class="home-link" href="/" aria-label="Til toterninger.no">&#8592;</a>
+      <a class="home-link" href="/#/spill" aria-label="Til andre spill">&#8592;</a>
       <div class="flip7-logo" aria-label="Flip 7">
         <span class="fl-flip">FLIP</span><span class="fl-7">7</span>
       </div>

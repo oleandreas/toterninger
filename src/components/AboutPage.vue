@@ -46,7 +46,7 @@
       <p>
         Spiller du kortspillet <strong>Flip 7</strong>? Bruk det innebygde poengarket for &aring;
         holde styr p&aring; poeng, runder og hvem som f&oslash;rst n&aring;r m&aring;let.
-        <a class="flip7-link" href="/flip7">&Aring;pne Flip 7-poengark &rarr;</a>
+        <a class="flip7-link" href="/flip7/">&Aring;pne Flip 7-poengark &rarr;</a>
       </p>
     </section>
 

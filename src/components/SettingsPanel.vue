@@ -197,7 +197,7 @@ function setGameMode(mode: GameMode) {
       <input type="checkbox" v-model="settings.keepAwakeInGame" />
     </label>
     <p class="setting-hint" v-if="wakeLockSupported && !settings.keepAwake && settings.keepAwakeInGame">
-      Gjelder når du spiller med flere, på tur eller fører Flip 7-poeng.
+      Gjelder når du kaster terninger, spiller med flere, på tur eller fører Flip 7-poeng.
     </p>
   </div>
 </template>

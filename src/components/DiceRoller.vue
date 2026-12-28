@@ -8,6 +8,7 @@ import type { AnimationSpeed } from '../composables/useSettings'
 import { useStatistics, statisticsKey } from '../composables/useStatistics'
 import { useShake, requestShakePermission } from '../composables/useShake'
 import { playDiceSound, playRobberSound } from '../composables/useSound'
+import { useGameWakeLock } from '../composables/useWakeLock'
 import { getPlayerId } from '../composables/usePlayerId'
 
 const props = withDefaults(defineProps<{
@@ -97,6 +98,7 @@ async function roll() {
 }
 
 useShake(roll)
+useGameWakeLock()
 
 // In multiplayer, mirror other players' rolls so non-rollers see the result.
 onMounted(() => {

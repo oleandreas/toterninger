@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { doc, getDoc } from 'firebase/firestore'
 import { useRouter } from './router'
 import { db } from './firebase'
@@ -8,6 +8,8 @@ import { getPlayerId } from './composables/usePlayerId'
 import type { SessionDocument } from './composables/useSession'
 import DiceRoller from './components/DiceRoller.vue'
 import Statistics from './components/Statistics.vue'
+import GamesPage from './components/GamesPage.vue'
+import WakeLockToggle from './components/WakeLockToggle.vue'
 import SettingsPanel from './components/SettingsPanel.vue'
 import AboutPage from './components/AboutPage.vue'
 import MultiplayerGame from './components/multiplayer/MultiplayerGame.vue'
@@ -15,8 +17,21 @@ import LocalGame from './components/LocalGame.vue'
 
 const { route, navigate } = useRouter()
 
-type Tab = 'dice' | 'stats' | 'settings' | 'about'
+type Tab = 'dice' | 'stats' | 'games' | 'settings' | 'about'
 const activeTab = ref<Tab>('dice')
+
+const isSolo = computed(() => route.value.name === 'home' || route.value.name === 'games')
+
+// The games tab has its own URL so that Flip 7 can link back to it
+watch(() => route.value.name, name => {
+  if (name === 'games') activeTab.value = 'games'
+  else if (activeTab.value === 'games') activeTab.value = 'dice'
+}, { immediate: true })
+
+function selectTab(tab: Tab) {
+  activeTab.value = tab
+  navigate({ name: tab === 'games' ? 'games' : 'home' })
+}
 
 function openMultiplayer() {
   // Navigate to a temp state — MultiplayerHome will create the session
@@ -72,14 +87,14 @@ function dismissReconnect() {
 }
 
 onMounted(() => {
-  if (route.value.name === 'home' && !showCreateFlow.value) checkLastSession()
+  if (isSolo.value && !showCreateFlow.value) checkLastSession()
 })
 </script>
 
 <template>
   <div class="app">
     <!-- SOLO MODE -->
-    <template v-if="route.name === 'home' && !showCreateFlow">
+    <template v-if="isSolo && !showCreateFlow">
       <div v-if="reconnectPrompt" class="reconnect-banner">
         <span class="reconnect-text">
           Gjenoppta spillet som <strong>{{ reconnectPrompt.name }}</strong>?
@@ -92,11 +107,13 @@ onMounted(() => {
 
       <header class="app-header">
         <h1>To terninger</h1>
+        <WakeLockToggle v-if="activeTab === 'dice'" class="header-wake" />
       </header>
 
       <main class="app-main" :class="{ 'app-main-top': activeTab !== 'dice' }">
         <DiceRoller v-if="activeTab === 'dice'" />
         <Statistics v-else-if="activeTab === 'stats'" />
+        <GamesPage v-else-if="activeTab === 'games'" />
         <SettingsPanel v-else-if="activeTab === 'settings'" />
         <AboutPage v-else-if="activeTab === 'about'" />
       </main>
@@ -107,7 +124,7 @@ onMounted(() => {
       </div>
 
       <nav class="tab-bar">
-        <button :class="{ active: activeTab === 'dice' }" @click="activeTab = 'dice'">
+        <button :class="{ active: activeTab === 'dice' }" @click="selectTab('dice')">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="18" height="18" rx="3" />
             <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" stroke="none" />
@@ -117,7 +134,7 @@ onMounted(() => {
           </svg>
           <span>Kast</span>
         </button>
-        <button :class="{ active: activeTab === 'stats' }" @click="activeTab = 'stats'">
+        <button :class="{ active: activeTab === 'stats' }" @click="selectTab('stats')">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="4" y="14" width="4" height="7" rx="1" />
             <rect x="10" y="8" width="4" height="13" rx="1" />
@@ -125,14 +142,21 @@ onMounted(() => {
           </svg>
           <span>Statistikk</span>
         </button>
-        <button :class="{ active: activeTab === 'settings' }" @click="activeTab = 'settings'">
+        <button :class="{ active: activeTab === 'games' }" @click="selectTab('games')">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <rect x="3" y="7" width="11" height="14" rx="2" />
+            <path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-1" stroke-linecap="round" />
+          </svg>
+          <span>Spill</span>
+        </button>
+        <button :class="{ active: activeTab === 'settings' }" @click="selectTab('settings')">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
           <span>Innstillinger</span>
         </button>
-        <button :class="{ active: activeTab === 'about' }" @click="activeTab = 'about'">
+        <button :class="{ active: activeTab === 'about' }" @click="selectTab('about')">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10" />
             <line x1="12" y1="16" x2="12" y2="12" />
@@ -221,6 +245,7 @@ onMounted(() => {
 }
 
 .app-header {
+  position: relative;
   text-align: center;
   padding: 12px 16px 4px;
 }
@@ -230,6 +255,12 @@ onMounted(() => {
   font-size: 22px;
   font-weight: 800;
   color: var(--text);
+}
+
+.header-wake {
+  position: absolute;
+  top: 8px;
+  right: 12px;
 }
 
 .back-link {

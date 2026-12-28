@@ -15,7 +15,7 @@ export const wakeLockActive = ref(false)
 
 const { settings } = useSettings()
 
-// Number of mounted game views (multiplayer, pass-and-play, Flip 7) that want the screen on
+// Number of mounted game views (dice, multiplayer, pass-and-play, Flip 7) that want the screen on
 const gameHolds = ref(0)
 
 export const wakeLockWanted = computed(
