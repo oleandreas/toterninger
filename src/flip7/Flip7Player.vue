@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import WakeLockToggle from '../components/WakeLockToggle.vue'
 import { useGameWakeLock } from '../composables/useWakeLock'
+import PhotoButton from './PhotoButton.vue'
 import RoundCalculator from './RoundCalculator.vue'
 import Scoreboard from './Scoreboard.vue'
 import { useFlip7Player } from './flip7Session'
@@ -65,16 +66,7 @@ function onCalcConfirm(value: number) {
   closeCalc()
 }
 
-// Start the download while the player is taking the photo
-function preloadScanner() {
-  import('./cardScanner').then(m => m.preloadScanner()).catch(() => {})
-}
-
-function onPhoto(e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) return
+function onPhoto(file: File) {
   photo.value = file
   calcMode.value = 'camera'
 }
@@ -126,10 +118,9 @@ function onPhoto(e: Event) {
               <p class="how">Hvordan vil du føre poengene?</p>
               <div class="methods">
                 <button type="button" class="method" @click="scoreInput?.focus()"><span aria-hidden="true">✏️</span>Skriv inn</button>
-                <label v-if="allowCamera" class="method" @click="preloadScanner">
+                <PhotoButton v-if="allowCamera" class="method" @photo="onPhoto">
                   <span aria-hidden="true">📷</span>Bruk kamera
-                  <input type="file" accept="image/*" capture="environment" @change="onPhoto" />
-                </label>
+                </PhotoButton>
                 <button type="button" class="method" @click="calcMode = 'cards'"><span aria-hidden="true">🃏</span>Velg kort</button>
               </div>
               <div class="score-row">
@@ -228,7 +219,6 @@ h2 { font-size: 17px; }
 .methods { display: flex; gap: 8px; }
 
 .method {
-  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -247,8 +237,6 @@ h2 { font-size: 17px; }
 }
 
 .method span { font-size: 24px; }
-.method input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-.method:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .score-row { display: flex; gap: 8px; }
 

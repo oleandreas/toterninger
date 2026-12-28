@@ -15,6 +15,7 @@ test('players choose how to enter points, and the GM decides whether the camera 
   await gm.getByRole('button', { name: 'Legg til' }).click()
   await gm.getByRole('switch', { name: 'Tillat kamera' }).click()
   await gm.getByRole('button', { name: 'Start spill' }).click()
+  await expect(gm.getByLabel('Ta bilde av kortene til Anne')).toHaveCount(0)
   await gm.getByRole('button', { name: '🃏 Kort' }).click()
   await expect(gm.getByText('Ta bilde av kortene')).toHaveCount(0)
   await gm.getByRole('button', { name: 'Avbryt' }).click()
@@ -26,6 +27,7 @@ test('players choose how to enter points, and the GM decides whether the camera 
   await expect(anne.getByText('Bruk kamera')).toHaveCount(0)
   await gm.getByRole('switch', { name: 'Tillat kamera' }).click()
   await expect(anne.getByText('Bruk kamera')).toBeVisible()
+  await expect(gm.getByRole('img', { name: 'Ta bilde av kortene til Anne' })).toHaveCount(1)
   if (shots) {
     await anne.screenshot({ path: `${shots}/k1.png` })
     await gm.screenshot({ path: `${shots}/k2.png` })

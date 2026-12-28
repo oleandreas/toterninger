@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, nextTick, watch } from 'vue'
 import { useFlip7 } from './useFlip7'
+import PhotoButton from './PhotoButton.vue'
 import RoundCalculator from './RoundCalculator.vue'
 import PlayerEditor from './PlayerEditor.vue'
 import Scoreboard from './Scoreboard.vue'
@@ -86,9 +87,9 @@ watch(ready, (now, before) => {
 })
 
 // --- Calculator modal ---
-const calcFor = ref<{ id: string; name: string } | null>(null)
-function openCalc(id: string, name: string) {
-  calcFor.value = { id, name }
+const calcFor = ref<{ id: string; name: string; photo?: File } | null>(null)
+function openCalc(id: string, name: string, photo?: File) {
+  calcFor.value = { id, name, photo }
 }
 function onCalcConfirm(score: number) {
   if (calcFor.value) draft[calcFor.value.id] = score
@@ -207,6 +208,9 @@ function confirmResetAll() {
               @focus="editingId = p.id"
               @blur="editingId = null"
             />
+            <PhotoButton v-if="state.allowCamera" class="calc-open" @photo="openCalc(p.id, p.name, $event)">
+              <span role="img" :aria-label="`Ta bilde av kortene til ${p.name}`">📷</span>
+            </PhotoButton>
             <button class="calc-open" @click="openCalc(p.id, p.name)">🃏 Kort</button>
           </div>
         </div>
@@ -254,6 +258,7 @@ function confirmResetAll() {
       v-if="calcFor"
       :player-name="calcFor.name"
       :camera="state.allowCamera"
+      :photo="calcFor.photo"
       @confirm="onCalcConfirm"
       @cancel="calcFor = null"
     />
@@ -318,7 +323,7 @@ function confirmResetAll() {
         </ul>
 
         <p class="rules-tip">
-          💡 Bruk «🃏 Kort»-knappen ved hver spiller for å regne ut rundescoren automatisk, eller skriv tallet rett inn.
+          💡 Trykk 📷 ved en spiller for å ta bilde av kortene, eller «🃏 Kort» for å velge dem selv, så regnes rundescoren ut automatisk. Du kan også skrive tallet rett inn.
         </p>
 
         <button class="rules-done" @click="showRules = false">Skjønner!</button>

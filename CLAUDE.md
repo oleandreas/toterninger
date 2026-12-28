@@ -81,7 +81,7 @@ The GM's `Flip7App` (state in localStorage) can share a game: `useFlip7Host` in 
 - The GM's local state is the source of truth and the GM's client commits rounds. Phones only write their own key in `claims` / `entries`.
 - An entry only counts if its `roundKey` matches the round being entered; the key changes on every commit.
 - When the last missing score arrives via "KLAR!", the round is saved automatically. Otherwise the GM presses "Lagre runde".
-- `allowCamera` is the GM's setting (setup and QR dialog). It hides the camera in the GM's own calculator too. Players choose between typing, camera and picking cards.
+- `allowCamera` is the GM's setting (setup and QR dialog). It hides the camera in the GM's own calculator too. Players choose between typing, camera and picking cards; the GM has the same three on each player row. All photo buttons are `PhotoButton.vue`.
 - Rules changes are not deployed by CI — run `firebase deploy --only firestore:rules`.
 
 ### Card scanning (Flip 7)

@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { NUMBER_CARDS, BONUS_CARDS, FLIP7_BONUS, scoreRound } from './useFlip7'
 import { toHand } from './cardDetection'
+import PhotoButton from './PhotoButton.vue'
 
 const props = defineProps<{ playerName: string; camera: boolean; photo?: File | null }>()
 const emit = defineEmits<{ (e: 'confirm', score: number): void; (e: 'cancel'): void }>()
@@ -53,18 +54,6 @@ function toggleBust() {
 const scanning = ref(false)
 const preview = ref<string | null>(null)
 const scanMessage = ref<string | null>(null)
-
-// Start the download while the player is taking the photo
-function preload() {
-  import('./cardScanner').then(m => m.preloadScanner()).catch(() => {})
-}
-
-function onPhoto(e: Event) {
-  const input = e.target as HTMLInputElement
-  const photo = input.files?.[0]
-  input.value = ''
-  if (photo) scan(photo)
-}
 
 onMounted(() => {
   if (props.photo) scan(props.photo)
@@ -130,10 +119,9 @@ const score = computed(() =>
       </div>
 
       <section v-if="camera" class="calc-section">
-        <label class="photo-btn" :class="{ busy: scanning }" @click="preload">
+        <PhotoButton class="photo-btn" :class="{ busy: scanning }" :disabled="scanning" @photo="scan">
           {{ scanning ? 'Tolker bildet …' : preview ? '📷 Ta nytt bilde' : '📷 Ta bilde av kortene' }}
-          <input type="file" accept="image/*" capture="environment" :disabled="scanning" @change="onPhoto" />
-        </label>
+        </PhotoButton>
         <p v-if="scanMessage" class="scan-message" role="status">{{ scanMessage }}</p>
         <img v-if="preview" :src="preview" class="preview" alt="Bildet med kortene som ble funnet" />
         <p v-if="!preview && !scanMessage && !scanning" class="scan-message">Legg kortene ved siden av hverandre, uten overlapp. Bildet blir på enheten din.</p>
@@ -190,7 +178,6 @@ const score = computed(() =>
 
 <style scoped>
 .photo-btn {
-  position: relative;
   display: block;
   padding: 13px;
   border: 1.5px solid var(--accent);
@@ -200,12 +187,9 @@ const score = computed(() =>
   font-size: 15px;
   font-weight: 700;
   text-align: center;
-  cursor: pointer;
 }
 
 .photo-btn.busy { opacity: 0.6; cursor: default; }
-.photo-btn input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-.photo-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .scan-message { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
 .preview { display: block; width: 100%; margin-top: 8px; border-radius: 8px; }
 
