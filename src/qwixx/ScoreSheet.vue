@@ -51,39 +51,49 @@ function onFail(n: number) {
         :aria-label="`${COLOR_NAMES[color]} låst av en annen`"
         :aria-pressed="isClosed(color)"
         @click="emit('toggleClosed', color)"
-      >{{ isClosed(color) || hasLocked(sheet, color) ? '🔒' : '🔓' }}</button>
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" />
+          <path :d="isClosed(color) || hasLocked(sheet, color) ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M15 11V6a4 4 0 0 1 8 0v2'" />
+        </svg>
+      </button>
     </div>
 
-    <div class="fails">
-      <span>Feilkast (−5)</span>
-      <button
-        v-for="n in MAX_FAILS"
-        :key="n"
-        class="fail"
-        :class="{ crossed: n <= sheet.fails }"
-        :disabled="n !== sheet.fails && n !== sheet.fails + 1"
-        :aria-label="`Feilkast ${n}`"
-        :aria-pressed="n <= sheet.fails"
-        @click="onFail(n)"
-      />
-    </div>
+    <div class="summary">
+      <div class="fails">
+        <span>Feilkast (−5)</span>
+        <button
+          v-for="n in MAX_FAILS"
+          :key="n"
+          class="fail"
+          :class="{ crossed: n <= sheet.fails }"
+          :disabled="n !== sheet.fails && n !== sheet.fails + 1"
+          :aria-label="`Feilkast ${n}`"
+          :aria-pressed="n <= sheet.fails"
+          @click="onFail(n)"
+        />
+      </div>
 
-    <div class="totals">
-      <span v-for="color in COLORS" :key="color" class="part" :class="`q-${color}`" :title="`${crossCount(sheet, color)} kryss`">{{ rowPoints(sheet, color) }}</span>
-      <span class="part minus">−{{ sheet.fails * 5 }}</span>
-      <strong class="total" aria-label="Totalt">{{ totalPoints(sheet) }}</strong>
+      <div class="totals">
+        <span v-for="color in COLORS" :key="color" class="part" :class="`q-${color}`" :title="`${crossCount(sheet, color)} kryss`">{{ rowPoints(sheet, color) }}</span>
+        <span class="part minus">−{{ sheet.fails * 5 }}</span>
+        <strong class="total" aria-label="Totalt">{{ totalPoints(sheet) }}</strong>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.sheet { display: flex; flex-direction: column; gap: 6px; }
+.sheet { display: flex; flex: 1; flex-direction: column; gap: 5px; }
 
 .row {
   display: grid;
+  flex: 1;
+  min-height: 34px;
+  max-height: 68px;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 2px;
-  padding: 5px 4px;
+  padding: 4px;
   border-radius: 8px;
   background: var(--row);
 }
@@ -92,7 +102,6 @@ function onFail(n: number) {
 
 .cell {
   position: relative;
-  height: 46px;
   padding: 0;
   border: none;
   border-radius: 6px;
@@ -108,7 +117,7 @@ function onFail(n: number) {
 .cell:disabled { cursor: default; }
 .cell:disabled:not(.crossed):not(.padlock) { background: rgba(255, 255, 255, 0.6); }
 .cell.skipped { text-decoration: line-through; opacity: 0.6; }
-.padlock { border-radius: 50%; font-size: 14px; }
+.padlock { display: grid; place-items: center; border-radius: 50%; }
 
 .crossed::after {
   content: '✕';
@@ -121,12 +130,13 @@ function onFail(n: number) {
   line-height: 1;
 }
 
-.fails { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 4px; font-size: 14px; color: var(--text-secondary); }
+.summary { display: flex; flex-direction: column; gap: 5px; }
+.fails { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 4px; font-size: 14px; color: var(--text-secondary); }
 
 .fail {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 2px solid var(--text-muted);
   border-radius: 8px;
@@ -143,7 +153,7 @@ function onFail(n: number) {
   display: grid;
   flex: 1;
   place-items: center;
-  min-height: 40px;
+  min-height: 34px;
   border: 2.5px solid var(--row, var(--text-muted));
   border-radius: 8px;
   background: var(--bg-card);
@@ -152,4 +162,10 @@ function onFail(n: number) {
 }
 
 .total { flex: 1.8; border-color: var(--text); font-size: 22px; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .summary { flex-direction: row; align-items: center; }
+  .totals { flex: 1; }
+  .fails { gap: 5px; font-size: 12px; }
+}
 </style>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import FullscreenButton from '../components/FullscreenButton.vue'
 import WakeLockToggle from '../components/WakeLockToggle.vue'
 import QRCode from '../components/multiplayer/QRCode.vue'
 import { useGameWakeLock } from '../composables/useWakeLock'
@@ -88,11 +89,12 @@ function onEnd() {
 </script>
 
 <template>
-  <div class="qwixx-page">
+  <div class="qwixx-page" :class="{ 'q-game': sheet && session?.status === 'playing' }">
     <header class="q-head">
       <a class="q-back" href="#/">&larr; Tilbake</a>
       <span class="q-logo">Qwixx</span>
       <WakeLockToggle />
+      <FullscreenButton />
     </header>
 
     <p v-if="loading" class="q-text">Kobler til …</p>
@@ -128,7 +130,7 @@ function onEnd() {
           <button class="link" @click="showShare = true">QR-kode</button>
         </div>
 
-        <p v-if="finished && !notice" class="finished" role="status">🏆 Spillet er over! {{ winners }} vant.</p>
+        <p v-if="finished && !notice" class="finished q-result" role="status">🏆 Spillet er over! {{ winners }} vant.</p>
 
         <ScoreSheet
           :sheet="sheet"
@@ -137,20 +139,22 @@ function onEnd() {
           @lock="locking = $event"
           @unlock="onUnlock"
         />
-        <p class="q-text">Trykk på siste kryss i en rad for å angre.</p>
+        <div class="q-side">
+          <p class="q-text hint">Trykk på siste kryss i en rad for å angre.</p>
 
-        <ol class="ranking">
-          <li v-for="p in ranking" :key="p.id" :class="{ mine: p.id === me.id }">
-            <span>{{ p.name }}<small v-if="!session.claims[p.id]"> (ikke koblet til)</small></span><strong>{{ p.points }}</strong>
-          </li>
-        </ol>
+          <ol class="ranking">
+            <li v-for="p in ranking" :key="p.id" :class="{ mine: p.id === me.id }">
+              <span>{{ p.name }}<small v-if="!session.claims[p.id]"> frakoblet</small></span><strong>{{ p.points }}</strong>
+            </li>
+          </ol>
 
-        <div v-if="isHost" class="host">
-          <button class="q-btn" :disabled="busy" @click="onNewGame">Nytt spill</button>
-          <button class="q-btn" :disabled="busy" @click="onEnd">Avslutt</button>
+          <div v-if="isHost" class="host">
+            <button class="q-btn" :disabled="busy" @click="onNewGame">Nytt spill</button>
+            <button class="q-btn" :disabled="busy" @click="onEnd">Avslutt</button>
+          </div>
         </div>
       </template>
-      <p v-if="actionError && !notice" class="q-error" role="alert">{{ actionError }}</p>
+      <p v-if="actionError && !notice" class="q-error q-result" role="alert">{{ actionError }}</p>
     </template>
 
     <div v-if="locking" class="q-overlay" @click.self="locking = null">
@@ -202,13 +206,25 @@ function onEnd() {
 .me { display: flex; align-items: center; gap: 12px; padding: 0 6px; font-size: 15px; }
 .me span { flex: 1; }
 .link { padding: 6px 0; border: none; background: none; color: var(--accent); font-family: inherit; font-size: 14px; cursor: pointer; }
-.finished { margin: 0; padding: 14px; border-radius: 10px; background: var(--accent-bg); font-size: 17px; font-weight: 700; text-align: center; }
-.ranking { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.ranking li { display: flex; justify-content: space-between; padding: 9px 12px; border-radius: 8px; background: var(--bg-card); font-size: 16px; }
+.finished { margin: 0; padding: 8px 14px; border-radius: 10px; background: var(--accent-bg); font-size: 17px; font-weight: 700; text-align: center; }
+.ranking { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.ranking li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 10px; border-radius: 8px; background: var(--bg-card); font-size: 15px; }
 .ranking li.mine { background: var(--accent-bg); }
 .host { display: flex; gap: 8px; }
 .host .q-btn { flex: 1; }
 .connection { display: flex; align-items: center; gap: 10px; font-size: 15px; }
 .connection span { flex: 1; }
+.ranking span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .hint { display: none; }
+  .me { gap: 8px; padding: 0; font-size: 13px; }
+  .me span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .me .link { flex-shrink: 0; padding: 4px 0; font-size: 12px; }
+  .ranking { gap: 3px; }
+  .ranking li { padding: 2px 8px; font-size: 14px; }
+  .finished { padding: 4px 10px; font-size: 15px; }
+}
+
 small { font-weight: 400; color: var(--text-muted); }
 </style>

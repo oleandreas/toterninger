@@ -69,3 +69,35 @@
 .q-yellow { --row: var(--q-yellow); }
 .q-green { --row: var(--q-green); }
 .q-blue { --row: var(--q-blue); }
+
+/* The whole game fits on one screen: the rows share whatever height is left */
+.q-game { gap: 8px; padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0)); }
+.q-game .q-text { font-size: 13px; line-height: 1.35; }
+.q-game .q-btn { padding: 9px; font-size: 15px; }
+.q-game .ranking { min-height: 0; overflow-y: auto; }
+.q-side { display: flex; flex-direction: column; gap: 8px; }
+
+@media (max-width: 420px) {
+  .q-game .q-logo { display: none; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .q-game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 180px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    height: 100dvh;
+    min-height: 260px;
+    max-width: 1000px;
+    padding-block: 4px;
+  }
+  .q-game > * { grid-column: 1; }
+  .q-game > .q-head { grid-column: 1 / -1; }
+  .q-game > .sheet { grid-row: 2 / 4; }
+  .q-game > .me { grid-column: 2; grid-row: 2; }
+  .q-game > .q-result { grid-row: 4; }
+  .q-game > .q-side { grid-column: 2; grid-row: 3 / 5; min-height: 0; }
+  .q-game .q-btn { padding: 8px 4px; font-size: 13px; }
+  .q-game .q-text { font-size: 12px; }
+}

@@ -2,6 +2,17 @@ import { test, expect, type Page } from '@playwright/test'
 
 const shots = process.env.SHOT_DIR
 
+const fits = async (page: Page, sizes: [number, number][]) => {
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    if (shots) await page.screenshot({ path: `${shots}/f${width}x${height}-${await page.locator('.ranking').count()}.png` })
+    for (const el of ['.sheet .row', '.totals', '.q-side > :last-child']) {
+      await expect(page.locator(el).last()).toBeInViewport({ ratio: 1 })
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0)
+  }
+}
+
 const cross = async (page: Page, color: string, numbers: number[]) => {
   for (const n of numbers) {
     const cell = page.getByRole('button', { name: `${color} ${n}`, exact: true })
@@ -29,7 +40,10 @@ test('solo sheet scores, undoes, locks and survives a reload', async ({ page }) 
   await page.getByRole('button', { name: 'Blå låst av en annen' }).click()
   await cross(page, 'Rød', [12])
   await expect(page.getByText('Spillet er over!')).toBeVisible()
-  if (shots) await page.screenshot({ path: `${shots}/q1.png` })
+  await fits(page, [[800, 322], [667, 300], [360, 600]])
+  await page.getByRole('button', { name: 'Fullskjerm', exact: true }).click()
+  await page.getByRole('button', { name: 'Avslutt fullskjerm' }).click()
+  await expect(page.getByRole('button', { name: 'Fullskjerm', exact: true })).toBeVisible()
 })
 
 test('linked game: a lock is announced and goes round the table', async ({ browser }) => {
@@ -37,7 +51,7 @@ test('linked game: a lock is announced and goes round the table', async ({ brows
   const [anne, bjorn, cato] = [await newPage(), await newPage(), await newPage()]
   await anne.goto('/qwixx/')
   await anne.getByRole('button', { name: /Sammen med de andre/ }).click()
-  for (const name of ['Anne', 'Bjørn', 'Cato']) {
+  for (const name of ['Anne', 'Bjørn', 'Cato', 'Dina', 'Emil']) {
     await anne.getByPlaceholder('Spillernavn').fill(name)
     await anne.getByRole('button', { name: 'Legg til' }).click()
   }
@@ -58,6 +72,8 @@ test('linked game: a lock is announced and goes round the table', async ({ brows
   await cross(bjorn, 'Grønn', [11, 10, 9, 8, 7])
   await cross(cato, 'Grønn', [12])
   await expect(anne.locator('.ranking')).toContainText('Bjørn15')
+
+  await fits(anne, [[800, 322], [667, 300], [360, 600]])
 
   // Anne locks with the white dice: Bjørn may lock too, Cato is only told
   await anne.getByRole('button', { name: 'Grønn 2', exact: true }).click()
@@ -84,6 +100,7 @@ test('linked game: a lock is announced and goes round the table', async ({ brows
   await bjorn.getByRole('button', { name: 'OK' }).click()
   await expect(bjorn.getByText('Spillet er over!')).toBeVisible()
 
+  await fits(bjorn, [[800, 322], [667, 300], [360, 640]])
   await bjorn.reload()
   await expect(bjorn.getByText('Du er Bjørn')).toBeVisible()
   await expect(bjorn.getByRole('alertdialog')).toHaveCount(0)

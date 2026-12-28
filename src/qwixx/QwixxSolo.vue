@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import FullscreenButton from '../components/FullscreenButton.vue'
 import WakeLockToggle from '../components/WakeLockToggle.vue'
 import { useGameWakeLock } from '../composables/useWakeLock'
 import ScoreSheet from './ScoreSheet.vue'
@@ -22,13 +23,14 @@ function onReset() {
 </script>
 
 <template>
-  <div class="qwixx-page">
+  <div class="qwixx-page q-game">
     <header class="q-head">
       <a class="q-back" href="#/">&larr; Tilbake</a>
       <span class="q-logo">Qwixx</span>
       <WakeLockToggle />
+      <FullscreenButton />
     </header>
-    <p v-if="finished" class="q-text" role="status"><strong>Spillet er over!</strong> Du fikk {{ totalPoints(state.sheet) }} poeng.</p>
+    <p v-if="finished" class="q-text q-result" role="status"><strong>Spillet er over!</strong> Du fikk {{ totalPoints(state.sheet) }} poeng.</p>
     <ScoreSheet
       :sheet="state.sheet"
       :closed="closed"
@@ -38,7 +40,9 @@ function onReset() {
       @unlock="state.sheet = withoutLastCross(state.sheet, $event)"
       @toggle-closed="toggleClosed"
     />
-    <p class="q-text">Trykk på siste kryss i en rad for å angre. Trykk på hengelåsen når en annen spiller låser raden.</p>
-    <button class="q-btn" @click="onReset">Nytt ark</button>
+    <div class="q-side">
+      <p class="q-text">Trykk på siste kryss i en rad for å angre. Trykk på hengelåsen når en annen spiller låser raden.</p>
+      <button class="q-btn" @click="onReset">Nytt ark</button>
+    </div>
   </div>
 </template>

@@ -91,6 +91,7 @@ The GM's `Flip7App` (state in localStorage) can share a game: `useFlip7Host` in 
 - A row holds crossed positions (0–10); position 10 implies the padlock, which counts as an extra cross.
 - Locking with the white dice snapshots `ask`: connected players with 5+ crosses, in table order after the locker. They answer one at a time, and the row is closed (derived, never stored) once all have answered. Locking with a coloured die asks nobody.
 - Turns are not tracked.
+- A game (`.q-game`) must fit on one screen without scrolling, both portrait and landscape; the rows share the remaining height. `qwixx.spec.ts` checks this at phone sizes.
 
 ### Card scanning (Flip 7)
 
