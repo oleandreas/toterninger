@@ -24,7 +24,7 @@ test('Flip 7: players can be added, reordered and removed mid-game', async ({ pa
     await page.getByPlaceholder('Spillernavn').fill(name)
     await page.getByRole('button', { name: 'Legg til' }).click()
   }
-  await page.getByRole('button', { name: 'Start kampen' }).click()
+  await page.getByRole('button', { name: 'Start spill' }).click()
   await page.locator('.entry-input').nth(0).fill('20')
   await page.locator('.entry-input').nth(1).fill('35')
   await page.getByRole('button', { name: 'Lagre runde 1' }).click()

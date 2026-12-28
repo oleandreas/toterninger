@@ -14,6 +14,8 @@ export interface Flip7State {
   rounds: Round[]
   target: number
   started: boolean
+  roundKey: string // identifies the round being entered; scores sent for any other round are ignored
+  sessionId: string | null // set once the game is shared with the players' own devices
 }
 
 const STORAGE_KEY = 'flip7-scoresheet'
@@ -30,7 +32,7 @@ function newId(): string {
 }
 
 function defaultState(): Flip7State {
-  return { players: [], rounds: [], target: DEFAULT_TARGET, started: false }
+  return { players: [], rounds: [], target: DEFAULT_TARGET, started: false, roundKey: newId(), sessionId: null }
 }
 
 function loadState(): Flip7State {
@@ -66,39 +68,21 @@ export function scoreRound(b: RoundBuild): number {
   return numberSum * (b.x2 ? 2 : 1) + bonusSum + flip7
 }
 
+export function computeTotals(players: readonly Player[], rounds: readonly Round[]): Record<string, number> {
+  const totals: Record<string, number> = {}
+  for (const p of players) totals[p.id] = rounds.reduce((sum, round) => sum + (round[p.id] ?? 0), 0)
+  return totals
+}
+
+// A winner exists once someone reaches the target — but only settled at the
+// end of a round, so everyone gets the same number of turns.
+export function computeWinners(players: readonly Player[], totals: Record<string, number>, target: number): Player[] {
+  const top = Math.max(...players.map(p => totals[p.id]))
+  return top >= target ? players.filter(p => totals[p.id] === top) : []
+}
+
 export function useFlip7() {
-  const totals = computed<Record<string, number>>(() => {
-    const t: Record<string, number> = {}
-    for (const p of state.players) t[p.id] = 0
-    for (const round of state.rounds) {
-      for (const p of state.players) {
-        t[p.id] += round[p.id] ?? 0
-      }
-    }
-    return t
-  })
-
-  const leaderId = computed<string | null>(() => {
-    let best: string | null = null
-    let bestScore = -Infinity
-    for (const p of state.players) {
-      const s = totals.value[p.id] ?? 0
-      if (s > bestScore) {
-        bestScore = s
-        best = p.id
-      }
-    }
-    return state.players.length ? best : null
-  })
-
-  // A winner exists once someone reaches the target — but only settled at the
-  // end of a round, so everyone gets the same number of turns.
-  const winners = computed<Player[]>(() => {
-    const reached = state.players.filter(p => (totals.value[p.id] ?? 0) >= state.target)
-    if (!reached.length) return []
-    const top = Math.max(...reached.map(p => totals.value[p.id] ?? 0))
-    return reached.filter(p => (totals.value[p.id] ?? 0) === top)
-  })
+  const totals = computed(() => computeTotals(state.players, state.rounds))
 
   function addPlayer(name: string) {
     const trimmed = name.trim()
@@ -128,6 +112,7 @@ export function useFlip7() {
     const round: Round = {}
     for (const p of state.players) round[p.id] = scores[p.id] ?? 0
     state.rounds.push(round)
+    state.roundKey = newId()
   }
 
   function updateRound(index: number, scores: Record<string, number>) {
@@ -143,6 +128,7 @@ export function useFlip7() {
 
   function newGame() {
     state.rounds = []
+    state.roundKey = newId()
     state.started = false
   }
 
@@ -150,14 +136,14 @@ export function useFlip7() {
     state.players = []
     state.rounds = []
     state.target = DEFAULT_TARGET
+    state.roundKey = newId()
+    state.sessionId = null
     state.started = false
   }
 
   return {
     state,
     totals,
-    leaderId,
-    winners,
     addPlayer,
     removePlayer,
     renamePlayer,

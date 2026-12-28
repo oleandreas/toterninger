@@ -39,6 +39,44 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /flip7/{sessionId} {
+
+      function validFlip7(data) {
+        return data.keys().hasOnly([
+            'hostId', 'createdAt', 'status', 'players', 'rounds',
+            'target', 'roundKey', 'claims', 'entries'
+          ]) &&
+          data.status in ['waiting', 'playing', 'ended'] &&
+          data.players is list &&
+          data.players.size() <= 30 &&
+          data.rounds is list &&
+          data.rounds.size() <= 500 &&
+          data.target is number &&
+          data.roundKey is string &&
+          data.roundKey.size() <= 20 &&
+          data.claims is map &&
+          data.claims.size() <= 100 &&
+          data.entries is map &&
+          data.entries.size() <= 100;
+      }
+
+      allow read: if true;
+
+      allow create: if
+        validFlip7(request.resource.data) &&
+        request.resource.data.hostId is string &&
+        request.resource.data.hostId.size() > 0 &&
+        request.resource.data.hostId.size() <= 100 &&
+        request.resource.data.createdAt is number;
+
+      allow update: if
+        validFlip7(request.resource.data) &&
+        request.resource.data.hostId == resource.data.hostId &&
+        request.resource.data.createdAt == resource.data.createdAt;
+
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

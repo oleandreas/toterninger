@@ -2,12 +2,12 @@ import { initializeApp } from 'firebase/app'
 import { connectFirestoreEmulator, getFirestore, initializeFirestore } from 'firebase/firestore'
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyCli-nugD7gSf-JXRinCkqTwyE7S41Mk2g',
-  authDomain: 'toterninger-a33e8.firebaseapp.com',
-  projectId: 'toterninger-a33e8',
-  storageBucket: 'toterninger-a33e8.firebasestorage.app',
-  messagingSenderId: '78585809536',
-  appId: '1:78585809536:web:6387c5f880ef862860b465',
+  apiKey: 'AIzaSyB547mzjjTtAc8KyOStq4KBMe3qhND4Rz8',
+  authDomain: 'toterninger-no.firebaseapp.com',
+  projectId: 'toterninger-no',
+  storageBucket: 'toterninger-no.firebasestorage.app',
+  messagingSenderId: '457193424606',
+  appId: '1:457193424606:web:7a42784d0cb32c7a64e44f',
 }
 
 // Local Firestore emulator (see .env.emulator / .env.demo and vitest.config.ts):

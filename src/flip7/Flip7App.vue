@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { ref, reactive, computed, nextTick } from 'vue'
+import { ref, reactive, computed, nextTick, watch } from 'vue'
 import { useFlip7 } from './useFlip7'
 import RoundCalculator from './RoundCalculator.vue'
 import PlayerEditor from './PlayerEditor.vue'
+import Scoreboard from './Scoreboard.vue'
+import ShareDialog from './ShareDialog.vue'
+import { useFlip7Host } from './flip7Session'
 import WakeLockToggle from '../components/WakeLockToggle.vue'
 import { useGameWakeLock } from '../composables/useWakeLock'
 
@@ -11,8 +14,6 @@ useGameWakeLock()
 const {
   state,
   totals,
-  leaderId,
-  winners,
   startGame,
   commitRound,
   removeRound,
@@ -44,6 +45,44 @@ function saveRound() {
     boardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   })
 }
+
+function onSaveRound() {
+  const missing = state.players.filter(p => claims.value[p.id] && draftValue(p.id) === null)
+  if (missing.length && !confirm(`${missing.map(p => p.name).join(', ')} er ikke klar. Lagre runden med 0 poeng?`)) return
+  saveRound()
+}
+
+// --- Players' own devices ---
+const { claims, ready, error: shareError, share, disconnect } = useFlip7Host()
+const showShare = ref(false)
+const editingId = ref<string | null>(null)
+
+function openShare() {
+  showShare.value = true
+  share()
+}
+
+const pending = computed(() => {
+  const scores: Record<string, number> = {}
+  for (const id of Object.keys(ready.value)) scores[id] = draftValue(id) ?? ready.value[id]
+  return scores
+})
+
+// The last "KLAR!" completes the round, unless the GM is in the middle of entering a score
+watch(ready, (now, before) => {
+  let received = false
+  for (const id of new Set([...Object.keys(now), ...Object.keys(before)])) {
+    if (now[id] === before[id]) continue
+    if (now[id] !== undefined) {
+      draft[id] = now[id]
+      received = true
+    } else if (draft[id] === before[id]) {
+      delete draft[id]
+    }
+  }
+  if (!received || !state.started || editingId.value || calcFor.value) return
+  if (state.players.every(p => draftValue(p.id) !== null)) saveRound()
+})
 
 // --- Calculator modal ---
 const calcFor = ref<{ id: string; name: string } | null>(null)
@@ -85,13 +124,6 @@ function confirmResetAll() {
   menuOpen.value = false
 }
 
-function progressPct(id: string): number {
-  return Math.min(100, ((totals.value[id] ?? 0) / state.target) * 100)
-}
-
-const rankedPlayers = computed(() =>
-  [...state.players].sort((a, b) => (totals.value[b.id] ?? 0) - (totals.value[a.id] ?? 0))
-)
 </script>
 
 <template>
@@ -131,7 +163,7 @@ const rankedPlayers = computed(() =>
       <PlayerEditor />
 
       <button class="start-btn" :disabled="!state.players.length" @click="startGame">
-        Start kampen
+        Start spill
       </button>
 
       <button v-if="state.players.length" class="link-btn" @click="resetAll">Tøm spillere</button>
@@ -139,35 +171,12 @@ const rankedPlayers = computed(() =>
 
     <!-- ============ GAME ============ -->
     <main v-else class="game">
-      <div v-if="winners.length" class="winner-banner">
-        🏆
-        <template v-if="winners.length === 1">
-          <strong>{{ winners[0].name }}</strong> vant med {{ totals[winners[0].id] }} poeng!
-        </template>
-        <template v-else>
-          Uavgjort på topp: <strong>{{ winners.map(w => w.name).join(', ') }}</strong>
-        </template>
+      <div ref="boardRef">
+        <Scoreboard :players="state.players" :rounds="state.rounds" :target="state.target" :pending="pending" />
       </div>
 
-      <!-- Scoreboard -->
-      <section ref="boardRef" class="board">
-        <div
-          v-for="(p, i) in rankedPlayers"
-          :key="p.id"
-          class="player-card"
-          :class="{ leader: p.id === leaderId && (totals[p.id] ?? 0) > 0 }"
-        >
-          <div class="pc-top">
-            <span class="pc-rank" :class="`rank-${i + 1}`">
-              <template v-if="i < 3">{{ ['🥇', '🥈', '🥉'][i] }}</template>
-              <template v-else>{{ i + 1 }}</template>
-            </span>
-            <span class="pc-name">{{ p.name }}</span>
-            <span class="pc-total"><span class="pc-total-num">{{ totals[p.id] ?? 0 }}</span><span class="pc-total-max">/{{ state.target }}</span></span>
-          </div>
-          <div class="pc-bar"><div class="pc-bar-fill" :style="{ width: progressPct(p.id) + '%' }"></div></div>
-        </div>
-      </section>
+      <button class="share-btn" @click="openShare">📱 {{ state.sessionId ? 'Vis QR-kode' : 'La spillerne føre egne poeng' }}</button>
+      <p v-if="shareError && !showShare" class="share-error" role="alert">{{ shareError }}</p>
 
       <!-- Current round entry -->
       <section class="round-entry">
@@ -178,6 +187,8 @@ const rankedPlayers = computed(() =>
         <div class="entry-list">
           <div v-for="p in state.players" :key="p.id" class="entry-row">
             <span class="entry-name">{{ p.name }}</span>
+            <span v-if="ready[p.id] !== undefined" class="entry-status">✓ Klar</span>
+            <span v-else-if="claims[p.id]" class="entry-status waiting" title="Fører poeng på egen enhet">📱</span>
             <input
               class="entry-input"
               type="number"
@@ -185,11 +196,13 @@ const rankedPlayers = computed(() =>
               placeholder="0"
               :value="draftValue(p.id)"
               @input="onManualInput(p.id, $event)"
+              @focus="editingId = p.id"
+              @blur="editingId = null"
             />
             <button class="calc-open" @click="openCalc(p.id, p.name)">🃏 Kort</button>
           </div>
         </div>
-        <button class="save-round" :disabled="!canSaveRound" @click="saveRound">
+        <button class="save-round" :disabled="!canSaveRound" @click="onSaveRound">
           Lagre runde {{ roundNumber }}
         </button>
       </section>
@@ -234,6 +247,17 @@ const rankedPlayers = computed(() =>
       :player-name="calcFor.name"
       @confirm="onCalcConfirm"
       @cancel="calcFor = null"
+    />
+
+    <ShareDialog
+      v-if="showShare"
+      :session-id="state.sessionId"
+      :players="state.players"
+      :claims="claims"
+      :error="shareError"
+      @close="showShare = false"
+      @retry="share"
+      @disconnect="disconnect"
     />
 
     <!-- ============ PLAYERS ============ -->
@@ -450,79 +474,21 @@ const rankedPlayers = computed(() =>
 /* ---------- Game ---------- */
 .game { padding: 4px 14px 24px; display: flex; flex-direction: column; gap: 18px; }
 
-.winner-banner {
-  padding: 14px;
-  background: var(--warning-bg);
-  border: 1px solid var(--warning);
-  border-radius: 12px;
-  text-align: center;
-  font-size: 16px;
-  color: var(--text);
+.share-btn {
+  padding: 13px;
+  border: 1.5px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.board { display: flex; flex-direction: column; gap: 8px; }
+.share-error { margin: -8px 0 0; font-size: 14px; color: var(--danger); }
 
-.player-card {
-  padding: 12px 14px;
-  background: var(--bg-card);
-  border: 1.5px solid var(--border);
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 3px var(--bg-card), inset 0 0 0 4px var(--border-light);
-}
+.entry-status { font-size: 13px; font-weight: 700; color: var(--accent); white-space: nowrap; }
 
-.player-card.leader {
-  border-color: var(--warning);
-  box-shadow: inset 0 0 0 3px var(--bg-card), inset 0 0 0 4px var(--warning), 0 2px 12px rgba(201, 162, 39, 0.3);
-}
-
-.pc-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-
-.pc-rank {
-  width: 28px;
-  height: 28px;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  border: 1.5px solid var(--border);
-  border-radius: 50%;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.pc-rank.rank-1,
-.pc-rank.rank-2,
-.pc-rank.rank-3 {
-  background: transparent;
-  border: none;
-  font-size: 22px;
-  width: 28px;
-}
-
-.pc-name { flex: 1; font-size: 16px; font-weight: 700; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.pc-total {
-  flex: 0 0 auto;
-  margin-left: auto;
-  padding-left: 8px;
-  display: flex;
-  align-items: baseline;
-  gap: 1px;
-  white-space: nowrap;
-}
-
-.pc-total-num { font-size: 22px; font-weight: 900; color: var(--text); }
-.pc-total-max { font-size: 12px; font-weight: 700; color: var(--text-muted); }
-
-.pc-bar { height: 6px; background: var(--bar-track); border-radius: 3px; overflow: hidden; }
-.pc-bar-fill { height: 100%; background: var(--bar-fill); border-radius: 3px; transition: width 0.3s; }
 
 .round-entry h2,
 .history h2 {

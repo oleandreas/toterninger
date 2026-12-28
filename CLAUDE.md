@@ -73,7 +73,15 @@ When changing the stats interface, update both implementations and the `Statisti
 - Player identity is a UUID stored in localStorage by `usePlayerId.ts` — same browser = same player across sessions.
 - **Reconnect**: `src/lastSession.ts` persists `{ sessionId, name }` to localStorage on `createSession`/`joinSession`. `App.vue` checks it on mount of the home view: one-shot `getDoc` against the saved session — if it exists, status is `lobby`/`playing`, AND the local `playerId` is still in `players[]`, a banner offers to rejoin. Otherwise the saved session is silently cleared. The "Tilbake" button in `MultiplayerGame` does NOT clear the saved session — by design it's the user's path back to the same game via the reconnect banner.
 
-Security rules live in `firestore.rules` (deploy with `firebase deploy --only firestore:rules`; project id in `.firebaserc`). They allow open read on `sessions/{id}`, shape-validated create, loosely validated update, and no delete — everything outside `sessions` is denied. The create rule pins the exact allowed key set, so **adding a field to `SessionDocument` requires adding it to the `hasOnly([...])` list** or creation starts failing. The API key is committed (public web-app key, gated by these rules).
+Security rules live in `firestore.rules` (deploy with `firebase deploy --only firestore:rules`; project id in `.firebaserc`). They allow open read on `sessions/{id}`, shape-validated create, loosely validated update, and no delete — everything outside `sessions` and `flip7` is denied. The create rule pins the exact allowed key set, so **adding a field to `SessionDocument` requires adding it to the `hasOnly([...])` list** or creation starts failing. The API key is committed (public web-app key, gated by these rules).
+
+### Flip 7 on the players' own devices
+
+The GM's `Flip7App` (state in localStorage) can share a game: `useFlip7Host` in `src/flip7/flip7Session.ts` mirrors it to `flip7/{sessionId}`, and players open `/flip7/#/NNN-NNN-NNN` (`Flip7Player.vue`), pick a name and press "KLAR!".
+- The GM's local state is the source of truth and the GM's client commits rounds. Phones only write their own key in `claims` / `entries`.
+- An entry only counts if its `roundKey` matches the round being entered; the key changes on every commit.
+- When the last missing score arrives via "KLAR!", the round is saved automatically. Otherwise the GM presses "Lagre runde".
+- Rules changes are not deployed by CI — run `firebase deploy --only firestore:rules`.
 
 ### Player lists
 
