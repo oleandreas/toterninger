@@ -77,7 +77,7 @@ describe('useWakeLock', () => {
     expect(request).not.toHaveBeenCalled()
   })
 
-  it('the header toggle switches the effective state off and on', async () => {
+  it('the in-game toggle switches the effective state off and on', async () => {
     installFakeWakeLock()
     const { wake, settings } = await load()
     mountGameView(wake.useGameWakeLock)

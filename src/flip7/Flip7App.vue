@@ -102,7 +102,6 @@ const rankedPlayers = computed(() =>
         <span class="fl-flip">FLIP</span><span class="fl-7">7</span>
       </div>
       <div class="head-actions">
-        <WakeLockToggle />
         <button class="icon-btn" @click="showRules = true" aria-label="Regler">?</button>
         <button v-if="state.started" class="icon-btn" @click="menuOpen = !menuOpen" aria-label="Meny">&#8942;</button>
       </div>
@@ -115,6 +114,8 @@ const rankedPlayers = computed(() =>
         </div>
       </div>
     </header>
+
+    <WakeLockToggle class="wake-row" />
 
     <!-- ============ SETUP ============ -->
     <main v-if="!state.started" class="setup">
@@ -330,6 +331,8 @@ const rankedPlayers = computed(() =>
   justify-content: flex-end;
   width: 64px;
 }
+
+.wake-row { align-self: flex-end; margin: 0 14px 4px; }
 
 .icon-btn {
   width: 30px;

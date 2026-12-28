@@ -6,42 +6,53 @@ import { wakeLockSupported, wakeLockWanted, toggleGameWakeLock } from '../compos
   <button
     v-if="wakeLockSupported"
     class="wake-toggle"
-    :class="{ on: wakeLockWanted }"
-    :aria-pressed="wakeLockWanted"
-    :aria-label="wakeLockWanted ? 'La skjermen slukke' : 'Hold skjermen våken'"
-    :title="wakeLockWanted ? 'Skjermen holdes våken' : 'Skjermen kan slukke'"
-    @click="toggleGameWakeLock"
+    type="button"
+    role="switch"
+    :aria-checked="wakeLockWanted"
+    @click.stop="toggleGameWakeLock"
   >
-    <svg v-if="wakeLockWanted" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-    </svg>
-    <svg v-else width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-    </svg>
+    <span>Hold skjermen våken</span>
+    <span class="track" :class="{ on: wakeLockWanted }"><span class="thumb" /></span>
   </button>
 </template>
 
 <style scoped>
 .wake-toggle {
-  width: 36px;
-  height: 36px;
-  border: none;
-  background: none;
-  cursor: pointer;
-  color: var(--text-secondary);
-  border-radius: 8px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
+  gap: 10px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
 }
 
-.wake-toggle.on {
-  color: var(--accent);
+.track {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--border);
+  transition: background 0.2s;
+  flex-shrink: 0;
 }
 
-.wake-toggle:hover {
-  background: var(--bg-subtle);
+.track.on { background: var(--accent); }
+
+.thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
+
+.track.on .thumb { transform: translateX(18px); }
 </style>

@@ -79,7 +79,7 @@ export function useGameWakeLock() {
   onUnmounted(() => { gameHolds.value-- })
 }
 
-/** Quick toggle for in-game headers: turns the effective keep-awake state on or off. */
+/** In-game quick toggle: turns the effective keep-awake state on or off. */
 export function toggleGameWakeLock() {
   if (wakeLockWanted.value) {
     settings.keepAwake = false

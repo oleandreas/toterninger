@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import type { Player } from '../../composables/useSession'
+import DragHandle from '../DragHandle.vue'
+import { useDragReorder } from '../../composables/useDragReorder'
+import { moveItem } from '../../playerOrder'
 
 const props = defineProps<{
   players: Player[]
@@ -15,33 +18,26 @@ const emit = defineEmits<{
   remove: [playerId: string]
 }>()
 
-function moveUp(index: number) {
-  if (index <= 0) return
-  const arr = [...props.players]
-  ;[arr[index - 1], arr[index]] = [arr[index], arr[index - 1]]
-  emit('reorder', arr)
-}
-
-function moveDown(index: number) {
-  if (index >= props.players.length - 1) return
-  const arr = [...props.players]
-  ;[arr[index], arr[index + 1]] = [arr[index + 1], arr[index]]
-  emit('reorder', arr)
-}
+const { handleProps, rowStyle } = useDragReorder(
+  () => props.players.map(p => p.id),
+  (from, to) => emit('reorder', moveItem(props.players, from, to - from)),
+)
 </script>
 
 <template>
-  <div class="player-list">
+  <div class="player-list" data-drag-list>
     <div
       v-for="(player, i) in players"
       :key="player.id"
       class="player-item"
+      :style="rowStyle(i)"
       :class="{
         current: currentPlayerIndex !== undefined && currentPlayerIndex === i,
         me: player.id === myPlayerId,
         away: awayPlayerIds?.has(player.id),
       }"
     >
+      <DragHandle v-if="reorderable" :label="`Flytt ${player.name}`" v-bind="handleProps(i)" />
       <span class="player-index">{{ i + 1 }}.</span>
       <span class="player-name">
         {{ player.name }}
@@ -53,10 +49,6 @@ function moveDown(index: number) {
         class="remove-btn"
         @click.stop="emit('remove', player.id)"
       >Fjern</button>
-      <div v-if="reorderable" class="reorder-buttons">
-        <button @click.stop="moveUp(i)" :disabled="i === 0" class="move-btn">&#9650;</button>
-        <button @click.stop="moveDown(i)" :disabled="i === players.length - 1" class="move-btn">&#9660;</button>
-      </div>
     </div>
   </div>
 </template>
@@ -104,30 +96,6 @@ function moveDown(index: number) {
   color: var(--accent);
   font-size: 12px;
   font-weight: 400;
-}
-
-.reorder-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.move-btn {
-  width: 28px;
-  height: 22px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--bg-card);
-  cursor: pointer;
-  font-size: 10px;
-  line-height: 1;
-  color: var(--text-secondary);
-  padding: 0;
-}
-
-.move-btn:disabled {
-  opacity: 0.3;
-  cursor: default;
 }
 
 .player-item.away {

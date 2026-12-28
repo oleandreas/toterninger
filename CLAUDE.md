@@ -77,7 +77,7 @@ Security rules live in `firestore.rules` (deploy with `firebase deploy --only fi
 
 ### Player lists
 
-`src/playerOrder.ts` has the shared reorder helpers. `turnIndexAfterEdit` keeps the turn with the same player when a list is edited mid-game (used by `LocalGame` and `useSession.reorderPlayers`). Flip 7 edits players through `src/flip7/PlayerEditor.vue`, both at setup and mid-game. `LocalGame` remembers its names in localStorage.
+`src/playerOrder.ts` has the shared reorder helpers. Lists are reordered by dragging: `useDragReorder` + `DragHandle.vue` (pointer events, arrow keys on the handle). `turnIndexAfterEdit` keeps the turn with the same player when a list is edited mid-game (used by `LocalGame` and `useSession.reorderPlayers`). Flip 7 edits players through `src/flip7/PlayerEditor.vue`, both at setup and mid-game. `LocalGame` remembers its names in localStorage.
 
 ### Composables
 
@@ -86,7 +86,7 @@ Security rules live in `firestore.rules` (deploy with `firebase deploy --only fi
 - `useMultiplayerStatistics` — adapts a Firestore session into a `StatisticsAPI`.
 - `useShake` — DeviceMotion shake detection with iOS 13+ permission flow; must be cycled on page load (see commit `36624b4`) for browser to register the listener reliably.
 - `useSound` — Web Audio API procedural dice sounds; no audio files.
-- `useWakeLock` — Screen Wake Lock API. Wanted when `settings.keepAwake` (always) or `settings.keepAwakeInGame` (default on) while a game view is mounted — `DiceRoller`, `MultiplayerGame`, `LocalGame` and `Flip7App` call `useGameWakeLock()`. `WakeLockToggle.vue` is the header quick-toggle; every game must call the former and show the latter. Side effects run at **module scope** (not in a component) so the lock survives tab switches; activated by a bare `import` in `main.ts`. The browser drops the lock whenever the tab is hidden, so it re-acquires on `visibilitychange`.
+- `useWakeLock` — Screen Wake Lock API. Wanted when `settings.keepAwake` (always) or `settings.keepAwakeInGame` (default on) while a game view is mounted — `DiceRoller`, `MultiplayerGame`, `LocalGame` and `Flip7App` call `useGameWakeLock()`. `WakeLockToggle.vue` is the labelled in-game switch (shown by `DiceRoller` and `Flip7App`); every game must call the former and show the latter. Side effects run at **module scope** (not in a component) so the lock survives tab switches; activated by a bare `import` in `main.ts`. The browser drops the lock whenever the tab is hidden, so it re-acquires on `visibilitychange`.
 - `useSession` / `usePlayerId` — multiplayer (see above).
 
 ### Game modes

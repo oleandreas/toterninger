@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, inject, onMounted, watch } from 'vue'
 import DiceFace from './DiceFace.vue'
+import WakeLockToggle from './WakeLockToggle.vue'
 import EventDie from './EventDie.vue'
 import type { EventDieValue } from './EventDie.vue'
 import { useSettings } from '../composables/useSettings'
@@ -220,6 +221,8 @@ async function toggleShake() {
         <span class="toggle-thumb" />
       </span>
     </label>
+
+    <WakeLockToggle />
   </div>
 </template>
 

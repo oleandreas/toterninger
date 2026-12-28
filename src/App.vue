@@ -9,7 +9,6 @@ import type { SessionDocument } from './composables/useSession'
 import DiceRoller from './components/DiceRoller.vue'
 import Statistics from './components/Statistics.vue'
 import GamesPage from './components/GamesPage.vue'
-import WakeLockToggle from './components/WakeLockToggle.vue'
 import SettingsPanel from './components/SettingsPanel.vue'
 import AboutPage from './components/AboutPage.vue'
 import MultiplayerGame from './components/multiplayer/MultiplayerGame.vue'
@@ -107,7 +106,6 @@ onMounted(() => {
 
       <header class="app-header">
         <h1>To terninger</h1>
-        <WakeLockToggle v-if="activeTab === 'dice'" class="header-wake" />
       </header>
 
       <main class="app-main" :class="{ 'app-main-top': activeTab !== 'dice' }">
@@ -245,7 +243,6 @@ onMounted(() => {
 }
 
 .app-header {
-  position: relative;
   text-align: center;
   padding: 12px 16px 4px;
 }
@@ -255,12 +252,6 @@ onMounted(() => {
   font-size: 22px;
   font-weight: 800;
   color: var(--text);
-}
-
-.header-wake {
-  position: absolute;
-  top: 8px;
-  right: 12px;
 }
 
 .back-link {

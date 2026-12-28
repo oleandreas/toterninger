@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useFlip7 } from './useFlip7'
+import DragHandle from '../components/DragHandle.vue'
+import { useDragReorder } from '../composables/useDragReorder'
 
 const { state, addPlayer, removePlayer, renamePlayer, movePlayer } = useFlip7()
+
+const { handleProps, rowStyle } = useDragReorder(
+  () => state.players.map(p => p.id),
+  (from, to) => movePlayer(state.players[from].id, to - from),
+)
 
 const newName = ref('')
 
@@ -30,8 +37,9 @@ function onRemove(id: string, name: string) {
       <button class="add-btn" type="submit">Legg til</button>
     </form>
 
-    <ul v-if="state.players.length" class="players">
-      <li v-for="(p, i) in state.players" :key="p.id">
+    <ul v-if="state.players.length" class="players" data-drag-list>
+      <li v-for="(p, i) in state.players" :key="p.id" :style="rowStyle(i)">
+        <DragHandle :label="`Flytt ${p.name}`" v-bind="handleProps(i)" />
         <input
           class="name"
           type="text"
@@ -40,8 +48,6 @@ function onRemove(id: string, name: string) {
           :aria-label="`Navn på spiller ${i + 1}`"
           @change="onRename(p.id, $event)"
         />
-        <button class="move" :disabled="i === 0" :aria-label="`Flytt ${p.name} opp`" @click="movePlayer(p.id, -1)">&#9650;</button>
-        <button class="move" :disabled="i === state.players.length - 1" :aria-label="`Flytt ${p.name} ned`" @click="movePlayer(p.id, 1)">&#9660;</button>
         <button
           class="remove"
           :disabled="state.started && state.players.length === 1"
@@ -92,7 +98,6 @@ input {
 
 .players li { display: flex; align-items: center; gap: 6px; }
 
-.move,
 .remove {
   flex: 0 0 auto;
   width: 38px;
@@ -102,13 +107,11 @@ input {
   border-radius: 8px;
   background: var(--bg-subtle);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 22px;
+  line-height: 1;
   cursor: pointer;
 }
 
-.remove { font-size: 22px; line-height: 1; }
-
-.move:disabled,
 .remove:disabled { opacity: 0.3; cursor: default; }
 
 .empty { color: var(--text-muted); font-size: 14px; margin: 0; }

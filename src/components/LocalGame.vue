@@ -2,7 +2,8 @@
 import { ref, computed, watch } from 'vue'
 import { useRouter } from '../router'
 import DiceRoller from './DiceRoller.vue'
-import WakeLockToggle from './WakeLockToggle.vue'
+import DragHandle from './DragHandle.vue'
+import { useDragReorder } from '../composables/useDragReorder'
 import { useGameWakeLock } from '../composables/useWakeLock'
 import { moveItem, turnIndexAfterEdit } from '../playerOrder'
 
@@ -64,9 +65,10 @@ function removeName(index: number) {
   if (draft.value.length < 2) addName()
 }
 
-function moveName(index: number, delta: number) {
-  draft.value = moveItem(draft.value, index, delta)
-}
+const { handleProps, rowStyle } = useDragReorder(
+  () => draft.value.map(p => p.id),
+  (from, to) => { draft.value = moveItem(draft.value, from, to - from) },
+)
 
 function start() {
   if (!canStart.value) return
@@ -113,9 +115,9 @@ function leave() {
       <main class="lg-main">
         <p class="hint">Skriv inn deltakerne. Appen holder styr på hvem sin tur det er.</p>
 
-        <div class="name-list">
-          <div v-for="(p, i) in draft" :key="p.id" class="name-row">
-            <span class="name-index">{{ i + 1 }}.</span>
+        <div class="name-list" data-drag-list>
+          <div v-for="(p, i) in draft" :key="p.id" class="name-row" :style="rowStyle(i)">
+            <DragHandle :label="`Flytt deltaker ${i + 1}`" v-bind="handleProps(i)" />
             <input
               v-model="p.name"
               type="text"
@@ -125,20 +127,6 @@ function leave() {
             />
             <button
               class="row-btn"
-              type="button"
-              :aria-label="`Flytt deltaker ${i + 1} opp`"
-              :disabled="i === 0"
-              @click="moveName(i, -1)"
-            >&#9650;</button>
-            <button
-              class="row-btn"
-              type="button"
-              :aria-label="`Flytt deltaker ${i + 1} ned`"
-              :disabled="i === draft.length - 1"
-              @click="moveName(i, 1)"
-            >&#9660;</button>
-            <button
-              class="row-btn delete"
               type="button"
               aria-label="Fjern deltaker"
               @click="removeName(i)"
@@ -160,7 +148,6 @@ function leave() {
       <header class="lg-header playing">
         <button class="back-btn" aria-label="Avslutt" @click="leave">&#8592;</button>
         <h1>To terninger</h1>
-        <WakeLockToggle />
         <button class="edit-btn" aria-label="Endre deltakere" @click="backToSetup">Deltakere</button>
       </header>
 
@@ -296,13 +283,6 @@ function leave() {
   gap: 8px;
 }
 
-.name-index {
-  color: var(--text-muted);
-  font-size: 14px;
-  width: 20px;
-  text-align: right;
-}
-
 .name-row input {
   flex: 1;
   min-width: 0;
@@ -331,12 +311,7 @@ function leave() {
   flex-shrink: 0;
 }
 
-.row-btn:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-
-.row-btn.delete:hover {
+.row-btn:hover {
   border-color: var(--danger);
   color: var(--danger);
   background: var(--danger-bg);
