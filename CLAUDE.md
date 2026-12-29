@@ -108,6 +108,7 @@ The GM's `Flip7App` (state in localStorage) can share a game: `useFlip7Host` in 
 
 - `useSettings` — reactive singleton, localStorage-persisted, applies `<html data-theme>` for theming. Includes a migration shim from the old `catanMode: boolean` to `gameMode: 'standard' | 'catan' | 'catan-ck'`.
 - `useStatistics` — solo stats singleton + the canonical `StatisticsAPI` shape and `statisticsKey` injection key.
+- `useStaleStats` — solo/`LocalGame` only: when the last roll is over 2 hours old, `DiceRoller` asks whether to reset the statistics (on open, when the tab becomes visible, and before a roll). "Behold" is remembered until the next roll. The same `ResetStatsDialog` confirms the "Nullstill statistikk" button on the dice view (in multiplayer the host resets from the host menu instead).
 - `useMultiplayerStatistics` — adapts a Firestore session into a `StatisticsAPI`.
 - `useShake` — DeviceMotion shake detection with iOS 13+ permission flow; must be cycled on page load (see commit `36624b4`) for browser to register the listener reliably.
 - `useSound` — Web Audio API procedural dice sounds; no audio files.

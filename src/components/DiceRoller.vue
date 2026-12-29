@@ -3,10 +3,12 @@ import { ref, computed, inject, onMounted, watch } from 'vue'
 import DiceFace from './DiceFace.vue'
 import WakeLockToggle from './WakeLockToggle.vue'
 import EventDie from './EventDie.vue'
+import ResetStatsDialog from './ResetStatsDialog.vue'
 import type { EventDieValue } from './EventDie.vue'
 import { useSettings } from '../composables/useSettings'
 import type { AnimationSpeed } from '../composables/useSettings'
 import { useStatistics, statisticsKey } from '../composables/useStatistics'
+import { useStaleStats } from '../composables/useStaleStats'
 import { useShake, requestShakePermission } from '../composables/useShake'
 import { playDiceSound, playRobberSound } from '../composables/useSound'
 import { useGameWakeLock } from '../composables/useWakeLock'
@@ -26,6 +28,14 @@ const stats = injectedStats ?? useStatistics()
 const isMultiplayer = !!injectedStats
 const myPlayerId = getPlayerId()
 const { addRoll, getLastRollComment } = stats
+const { staleFor, check: checkStale, keep: keepStats, clear: clearStats } = useStaleStats(!isMultiplayer)
+const askingReset = ref(false)
+const resetMessage = computed(() => {
+  if (staleFor.value) return `Siste kast var for ${staleFor.value} siden.`
+  if (!askingReset.value) return null
+  const count = stats.totalRolls.value
+  return `${count} kast blir slettet.`
+})
 
 const dice = ref<number[]>([1, 1])
 const eventDieValue = ref<EventDieValue>('ship')
@@ -66,7 +76,7 @@ function diceCount(): number {
 }
 
 async function roll() {
-  if (rolling.value || props.disabled) return
+  if (rolling.value || props.disabled || askingReset.value || checkStale()) return
   rolling.value = true
   showResult.value = false
 
@@ -96,6 +106,18 @@ async function roll() {
     playRobberSound()
   }
   emit('rolled', [...dice.value])
+}
+
+function keepOldStats() {
+  if (staleFor.value) keepStats()
+  askingReset.value = false
+}
+
+function resetStats() {
+  clearStats()
+  askingReset.value = false
+  hasRolled.value = false
+  showResult.value = false
 }
 
 useShake(roll)
@@ -223,6 +245,16 @@ async function toggleShake() {
     </label>
 
     <WakeLockToggle />
+
+    <button
+      v-if="!isMultiplayer && stats.totalRolls.value > 0"
+      class="reset-stats"
+      type="button"
+      :disabled="rolling"
+      @click.stop="askingReset = true"
+    >Nullstill statistikk</button>
+
+    <ResetStatsDialog v-if="resetMessage" :message="resetMessage" @keep="keepOldStats" @clear="resetStats" />
   </div>
 </template>
 
@@ -358,6 +390,17 @@ async function toggleShake() {
   border-radius: 8px;
   text-align: center;
   max-width: 300px;
+}
+
+.reset-stats {
+  min-height: 40px;
+  padding: 0 16px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
 }
 
 .shake-toggle {
